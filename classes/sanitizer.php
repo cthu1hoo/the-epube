@@ -234,9 +234,9 @@ class Sanitizer {
 
 			$context = stream_context_create($context_options);
 
-			$headers = get_headers($url, 0, $context);
+			$headers = get_headers($url, false, $context);
 		} else {
-			$headers = get_headers($url, 0);
+			$headers = get_headers($url, false);
 		}
 
 		if (is_array($headers)) {
