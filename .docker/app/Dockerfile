@@ -22,11 +22,9 @@ RUN apk add --no-cache php8 php8-fpm \
 			/etc/php8/php-fpm.d/www.conf && \
 	mkdir -p /var/www ${SCRIPT_ROOT}/config.d
 
-ADD startup.sh ${SCRIPT_ROOT}
+ADD --chmod=0755 startup.sh ${SCRIPT_ROOT}
 ADD index.php ${SCRIPT_ROOT}
 ADD config.docker.php ${SCRIPT_ROOT}
-
-RUN chmod +x /opt/epube/startup.sh
 
 ARG ORIGIN_REPO=https://git.tt-rss.org/fox/the-epube.git
 ARG ORIGIN_COMMIT=
@@ -34,8 +32,6 @@ ARG ORIGIN_COMMIT=
 ENV ORIGIN_REPO_MAIN=${ORIGIN_REPO_MAIN}
 ENV ORIGIN_REPO_XACCEL=${ORIGIN_REPO_XACCEL}
 ENV ORIGIN_COMMIT=${ORIGIN_COMMIT}
-
-#RUN sh -c ${SCRIPT_ROOT}/build-prepare.sh
 
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
