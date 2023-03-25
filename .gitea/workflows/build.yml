@@ -13,7 +13,7 @@ defaults:
     shell: sh
 
 jobs:
-  build-internal:
+  build:
     runs-on: alpine-3.16
     steps:
     - uses: https://gitea.com/actions/checkout@v3
