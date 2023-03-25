@@ -110,6 +110,7 @@ module.exports = {
         "no-div-regex": "error",
         "no-duplicate-imports": "error",
         "no-else-return": "off",
+		  "no-useless-escape": "off",
         "no-empty": [
             "error",
             {

@@ -7,4 +7,3 @@
 .idea/*
 /node_modules
 /vendor/**/.git
-/package-lock.json
