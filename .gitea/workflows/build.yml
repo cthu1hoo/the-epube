@@ -29,6 +29,11 @@ jobs:
     - run: echo REPO_COMMIT_FULL=$(git --git-dir '.git' --no-pager log --pretty='%H' -n1 HEAD) >> $GITHUB_ENV
     - run: echo BUILD_TAG=$(date -d @${REPO_TIMESTAMP} +%y.%m)-${REPO_COMMIT} >> $GITHUB_ENV
 
+    - run: apk add --no-cache docker-cli
+
+    - name: setup qemu
+      uses: https://github.com/docker/setup-qemu-action@v2
+
     - name: setup buildx
       uses: https://github.com/docker/setup-buildx-action@v2
 
