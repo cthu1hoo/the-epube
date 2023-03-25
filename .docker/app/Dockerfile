@@ -1,4 +1,4 @@
-FROM alpine:3.13
+FROM registry.fakecake.org/alpine:3.13
 EXPOSE 9000/tcp
 
 ENV SCRIPT_ROOT=/opt/epube
