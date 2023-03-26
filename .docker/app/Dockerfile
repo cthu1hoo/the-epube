@@ -26,6 +26,9 @@ ADD --chmod=0755 startup.sh ${SCRIPT_ROOT}
 ADD index.php ${SCRIPT_ROOT}
 ADD config.docker.php ${SCRIPT_ROOT}
 
+ENV PHP_WORKER_MAX_CHILDREN=5
+ENV PHP_WORKER_MEMORY_LIMIT=256M
+
 ARG ORIGIN_REPO=https://git.tt-rss.org/fox/the-epube.git
 ARG ORIGIN_COMMIT=
 
