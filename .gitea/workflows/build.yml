@@ -21,6 +21,8 @@ jobs:
     - name: eslint
       run: npx eslint js
 
+    - run: rm -rf node_modules
+
     - name: phpstan
       run: php81 -d memory_limit=-1 ./vendor/bin/phpstan --memory-limit=2G
 
