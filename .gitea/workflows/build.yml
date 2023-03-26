@@ -59,7 +59,7 @@ jobs:
     - name: build web-nginx image
       uses: https://github.com/docker/build-push-action@v4
       with:
-        push: false
+        push: true
         platforms: linux/amd64,linux/arm64,linux/arm/v7
         context: .docker/web-nginx
         tags: ${{ steps.meta_web_nginx.outputs.tags }}
@@ -80,7 +80,7 @@ jobs:
     - name: build dict image
       uses: https://github.com/docker/build-push-action@v4
       with:
-        push: false
+        push: true
         platforms: linux/amd64,linux/arm64,linux/arm/v7
         context: .docker/dict
         tags: ${{ steps.meta_dict.outputs.tags }}
@@ -101,7 +101,7 @@ jobs:
     - name: build app image
       uses: https://github.com/docker/build-push-action@v4
       with:
-        push: false
+        push: true
         platforms: linux/amd64,linux/arm64,linux/arm/v7
         context: .docker/app
         build-contexts:
