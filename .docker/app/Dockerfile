@@ -4,8 +4,6 @@ EXPOSE 9000/tcp
 ENV SCRIPT_ROOT=/opt/epube
 ENV SRC_DIR=/src/epube
 
-COPY --from=app-src . ${SRC_DIR}
-
 RUN apk add --no-cache php8 php8-fpm \
 	php8-pdo php8-gd php8-mbstring \
 	php8-intl php8-xml php8-session \
@@ -25,6 +23,8 @@ RUN apk add --no-cache php8 php8-fpm \
 ADD --chmod=0755 startup.sh ${SCRIPT_ROOT}
 ADD index.php ${SCRIPT_ROOT}
 ADD config.docker.php ${SCRIPT_ROOT}
+
+COPY --from=app-src . ${SRC_DIR}
 
 ENV PHP_WORKER_MAX_CHILDREN=5
 ENV PHP_WORKER_MEMORY_LIMIT=256M
