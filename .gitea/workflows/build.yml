@@ -88,7 +88,7 @@ jobs:
         tags: ${{ steps.meta_dict.outputs.tags }}
         labels: ${{ steps.meta_dict.outputs.labels }}
         provenance: false
-        cache-from: type=registry,ref=${{ secrets.REGISTRY_HOST }}/cthulhoo/the-epube-web-dict:latest
+        cache-from: type=registry,ref=${{ secrets.REGISTRY_HOST }}/cthulhoo/the-epube-dict:latest
         cache-to: type=inline
 
     - name: get docker meta for app
