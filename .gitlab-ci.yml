@@ -3,10 +3,10 @@ stages:
   - build
 
 include:
-  - project: 'git/ci-templates'
+  - project: 'ci/ci-templates'
     ref: master
     file: .ci-build-docker.yml
-  - project: 'git/ci-templates'
+  - project: 'ci/ci-templates'
     ref: master
     file: .ci-lint-common.yml
 
