@@ -1,0 +1,32 @@
+stages:
+  - lint
+  - build
+
+include:
+  - project: 'git/ci-templates'
+    ref: master
+    file: .ci-build-docker.yml
+  - project: 'git/ci-templates'
+    ref: master
+    file: .ci-lint-common.yml
+
+eslint:
+  extends: .eslint
+
+phpstan:
+  extends: .phpstan
+
+the-epube-dict:
+  extends: .build-master
+  variables:
+    BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/dict
+
+the-epube-fpm-static:
+   extends: .build-master
+   variables:
+     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/app
+
+the-epube-web-nginx:
+   extends: .build-master
+   variables:
+     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/web-nginx
