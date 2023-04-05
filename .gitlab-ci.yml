@@ -21,8 +21,18 @@ the-epube-dict:
   variables:
     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/dict
 
+the-epube-dict:branch:
+  extends: .build-branch
+  variables:
+    BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/dict
+
 the-epube-fpm-static:
    extends: .build-master
+   variables:
+     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/app
+
+the-epube-fpm-static:branch:
+   extends: .build-branch
    variables:
      BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/app
 
