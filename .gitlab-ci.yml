@@ -30,3 +30,8 @@ the-epube-web-nginx:
    extends: .build-master
    variables:
      BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/web-nginx
+
+the-epube-web-nginx:branch
+   extends: .build-branch
+   variables:
+     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/web-nginx
