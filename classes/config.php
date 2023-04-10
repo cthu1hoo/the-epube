@@ -85,7 +85,7 @@ class Config {
 				$this->version["commit"] = getenv("CI_COMMIT_SHORT_SHA");
 				$this->version["status"] = 0;
 
-		   } else if (PHP_OS === "Darwin") {
+			} else if (PHP_OS === "Darwin") {
 				$this->version["version"] = "UNKNOWN (Unsupported, Darwin)";
 			} else if (file_exists("$root_dir/version_static.txt")) {
 				$this->version["version"] = trim(file_get_contents("$root_dir/version_static.txt")) . " (Unsupported)";
