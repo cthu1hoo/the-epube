@@ -106,7 +106,7 @@
 <div class="navbar navbar-default navbar-static-top">
 <div class="container">
 	<div class="navbar-header">
-		<span class="navbar-brand"><a href="?">The Epube</a></span>
+		<span class="navbar-brand"><a title="v<?= Config::get_version(true) ?>" href="?">The Epube</a></span>
 
 		<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#nav-collapse" aria-expanded="false">
 			<span class="sr-only">Toggle navigation</span>
