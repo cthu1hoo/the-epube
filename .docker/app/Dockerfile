@@ -32,9 +32,11 @@ ENV CI_COMMIT_TIMESTAMP=${CI_COMMIT_TIMESTAMP}
 ARG CI_COMMIT_SHA
 ENV CI_COMMIT_SHA=${CI_COMMIT_SHA}
 
-ADD --chmod=0755 .docker/app/startup.sh ${SCRIPT_ROOT}
+ADD .docker/app/startup.sh ${SCRIPT_ROOT}
 ADD .docker/app/index.php ${SCRIPT_ROOT}
 ADD .docker/app/config.docker.php ${SCRIPT_ROOT}
+
+RUN chmod 0755 ${SCRIPT_ROOT}/startup.sh
 
 COPY . ${SRC_DIR}
 
