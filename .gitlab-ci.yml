@@ -5,7 +5,7 @@ stages:
 include:
   - project: 'ci/ci-templates'
     ref: master
-    file: .ci-build-docker.yml
+    file: .ci-build-docker-kaniko.yml
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-lint-common.yml
@@ -19,29 +19,29 @@ phpstan:
 the-epube-dict:
   extends: .build-master
   variables:
-    BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/dict
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
 
 the-epube-dict:branch:
   extends: .build-branch
   variables:
-    BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/dict
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
 
 the-epube-fpm-static:
-   extends: .build-master
-   variables:
-     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/app
+  extends: .build-master
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
 
 the-epube-fpm-static:branch:
-   extends: .build-branch
-   variables:
-     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/app
+  extends: .build-branch
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
 
 the-epube-web-nginx:
-   extends: .build-master
-   variables:
-     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/web-nginx
+  extends: .build-master
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
 
 the-epube-web-nginx:branch:
-   extends: .build-branch
-   variables:
-     BUILD_CONTEXT: ${CI_PROJECT_DIR}/.docker/web-nginx
+  extends: .build-branch
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile

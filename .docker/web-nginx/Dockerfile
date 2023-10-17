@@ -1,3 +1,3 @@
 FROM registry.fakecake.org/docker.io/nginx:alpine
 
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY .docker/web-nginx/nginx.conf /etc/nginx/nginx.conf
