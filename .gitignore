@@ -1,3 +1,5 @@
+/.env
+/docker-compose.override.yml
 /.app_is_ready
 /config.php
 /lib/fonts/*.ttf
