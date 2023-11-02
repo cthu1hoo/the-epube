@@ -237,6 +237,7 @@ const Reader = {
 			const rendition = book.renderTo("reader", {
 				width: '100%',
 				height: '100%',
+				allowScriptedContent: true,
 				minSpreadWidth: 961
 			});
 
@@ -614,7 +615,6 @@ const Reader = {
 			});
 
 			book.ready.then(function() {
-
 				return localforage.getItem(Reader.cacheId()).then((bookinfo) => {
 
 					let title;
