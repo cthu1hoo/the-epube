@@ -44,6 +44,7 @@ chown -R $OWNER_UID:$OWNER_GID $DST_DIR \
 	/var/log/php81
 
 for d in db sessions; do
+	mkdir -p $DST_DIR/$d
 	chmod -R 777 $DST_DIR/$d
 done
 
