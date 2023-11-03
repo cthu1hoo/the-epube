@@ -1,0 +1,18 @@
+imageTag: latest
+
+user:
+  name: demo
+  password: demo
+
+web:
+  root: /var/www/html/books
+  base: ""
+
+virtualservice:
+  suffix: k3s.kake
+  additional_domains:
+    - the-epube-demo.tt-rss.org
+
+restart:
+  enabled: true
+  schedule: "0 */6 * * *"
