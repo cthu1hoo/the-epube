@@ -58,6 +58,9 @@ self.addEventListener('message', function(event){
 this.addEventListener('fetch', function(event) {
 	const req = event.request.clone();
 
+	if (req.url.match('/assets/'))
+		return;
+
 	event.respondWith(
 		caches.match(req).then(function(resp) {
 

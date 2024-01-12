@@ -17,6 +17,11 @@ function enable_swipes() {
 	});
 }
 
+if (typeof EpubeApp != "undefined") {
+	const localCss = $('<link type="text/css" rel="stylesheet" media="screen" href="/assets/android.css" />');
+	$("head").append(localCss);
+}
+
 $(document).ready(function() {
 	Reader = parent.__get_reader();
 	App = parent.__get_app();
