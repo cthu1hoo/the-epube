@@ -140,6 +140,8 @@ const Reader = {
 		if (!book_data) {
 			console.log("local data not found, loading from network...");
 
+			$(".loading-message").html("Downloading book…");
+
 			const book_resp = await fetch("backend.php?op=download&id=" + $.urlParam("id"));
 
 			if (book_resp.ok) {
