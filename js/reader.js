@@ -260,7 +260,7 @@ const Reader = {
 
 			});
 
-			rendition.hooks.content.register(function(contents) {
+			rendition.hooks.content.register(async function(contents) {
 
 				contents.on("linkClicked", function(href) {
 					console.log('linkClicked', href);
@@ -281,11 +281,13 @@ const Reader = {
 
 				const base_url = window.location.href.match(/^.*\//)[0];
 
-				// TODO: use resource loader for offline
 				const fonts_css = typeof EpubeApp != "undefined" ? "/assets/android.css" : base_url + "/lib/fonts/fonts.css";
 				$(contents.document.head).append($(`<link type="text/css" rel="stylesheet" media="screen" href="${fonts_css}" />`));
 
-				const res_names = [ "dist/app-libs.min.js", "dist/reader_iframe.min.js" ];
+				const res_names = [
+					"dist/app-libs.min.js",
+					"dist/reader_iframe.min.js"
+				];
 
 				for (let i = 0; i < res_names.length; i++) {
 
@@ -301,115 +303,90 @@ const Reader = {
 					.append($("<style type='text/css'>")
 						.text(Reader.Loader._res_data[base_url + 'dist/reader_iframe.min.css']));
 
-				return localforage.getItem("epube.theme").then(function(theme) {
-					if (!theme) theme = 'default';
+				const theme = await localforage.getItem("epube.theme") || 'default';
 
-					$(contents.document).find("body")
-						.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
-						.addClass("theme-" + theme);
-				});
+				$(contents.document).find("body")
+					.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
+					.addClass("theme-" + theme);
 			});
 
-			$('#settings-modal').on('shown.bs.modal', function() {
+			$('#settings-modal').on('shown.bs.modal', async function() {
 
-				localforage.getItem(Reader.cacheId("lastread")).then((item) => {
-					if (item && item.cfi) {
-						$(".lastread_input").val(item.page + '%');
-					}
+				const last_read = await localforage.getItem(Reader.cacheId("lastread"));
 
-					$.post("backend.php", { op: "getlastread", id: $.urlParam("id") }, function(data) {
-						$(".lastread_input").val(data.page + '%');
+				if (last_read && last_read.cfi) {
+					$(".lastread_input")
+						.val(last_read.page + '%')
+						.attr('title', `[local] ${last_read.cfi}`);
+				}
+
+				if (navigator.onLine)
+					$.post("backend.php", { op: "getlastread", id: $.urlParam("id") }, (data) => {
+						$(".lastread_input")
+							.val(data.page + '%')
+							.attr('title', `[remote] ${data.cfi}`);
 					});
 
-				});
+				$(".enable_hyphens_checkbox")
+					.attr("checked", await localforage.getItem("epube.enable-hyphens"))
+					.off("click")
+					.on("click", function(evt) {
+						localforage.setItem("epube.enable-hyphens", evt.target.checked);
 
-				localforage.getItem("epube.enable-hyphens").then(function(enable) {
-					$(".enable_hyphens_checkbox")
-						.attr("checked", enable)
-						.off("click")
-						.on("click", function(evt) {
-							localforage.setItem("epube.enable-hyphens", evt.target.checked);
+						if (confirm("Toggling hyphens requires page reload. Reload now?")) {
+							window.location.reload();
+						}
+					});
 
-							if (confirm("Toggling hyphens requires page reload. Reload now?")) {
-								window.location.reload();
-							}
-						});
-				});
+				if (typeof EpubeApp != "undefined") {
+					$(".keep_ui_checkbox").parent().parent().hide();
+				} else {
+					$(".keep_ui_checkbox")
+					.attr("checked", await localforage.getItem("epube.keep-ui-visible"))
+					.off("click")
+					.on("click", function(evt) {
+						localforage.setItem("epube.keep-ui-visible", evt.target.checked);
+					});
+				}
 
-				localforage.getItem("epube.keep-ui-visible").then(function(keep) {
-					if (typeof EpubeApp != "undefined") {
-						$(".keep_ui_checkbox").parent().parent().hide();
-					} else {
-						$(".keep_ui_checkbox")
-						.attr("checked", keep)
-						.off("click")
-						.on("click", function(evt) {
-							localforage.setItem("epube.keep-ui-visible", evt.target.checked);
-						});
-					}
-				});
+				const enable_hacks = await localforage.getItem("epube.enable-column-hacks");
 
-				localforage.getItem("epube.enable-column-hacks").then(function(enable) {
-					$(".enable_column_hacks_checkbox")
-						.attr("checked", enable)
-						.off("click")
-						.on("click", function(evt) {
-							localforage.setItem("epube.enable-column-hacks", evt.target.checked);
-						});
-				});
+				$(".enable_column_hacks_checkbox")
+					.attr("checked", enable_hacks)
+					.off("click")
+					.on("click", function(evt) {
+						localforage.setItem("epube.enable-column-hacks", evt.target.checked);
+					});
 
-				Promise.all([
-					localforage.getItem("epube.cache-timestamp"),
-					localforage.getItem("epube.cache-version")
-				]).then((res) => {
-					const stamp = res[0];
-					const version = res[1];
+				const stamp = await localforage.getItem("epube.cache-timestamp");
+				const version = await localforage.getItem("epube.cache-version");
 
-					$(".last-mod-timestamp").html(`${version}
-						&mdash; ${parseInt(stamp) ? new Date(stamp*1000).toLocaleString("en-GB") : "Unknown"}
-						(${App.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
-						`);
-				});
+				$(".last-mod-timestamp").html(`${version}
+					&mdash; ${parseInt(stamp) ? new Date(stamp*1000).toLocaleString("en-GB") : "Unknown"}
+					(${App.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
+					`);
 
-				localforage.getItem("epube.fontFamily").then(function(font) {
-					if (!font) font = DEFAULT_FONT_FAMILY;
+				$(".font_family").val(await localforage.getItem("epube.fontFamily") || DEFAULT_FONT_FAMILY);
+				$(".theme_name").val(await localforage.getItem("epube.theme"));
 
-					$(".font_family").val(font);
-				});
+				const zoom = $(".font_size").html("");
 
-				localforage.getItem("epube.theme").then(function(theme) {
-					$(".theme_name").val(theme);
-				});
+				for (let i = 10; i <= 32; i++) {
+					const opt = $("<option>").val(i).html(i + " px");
+					zoom.append(opt);
+				}
 
-				localforage.getItem("epube.fontSize").then(function(size) {
+				zoom.val(await localforage.getItem("epube.fontSize") || DEFAULT_FONT_SIZE);
 
-					if (!size) size = DEFAULT_FONT_SIZE;
+				const line_height = $(".line_height").html("");
 
-					const zoom = $(".font_size").html("");
+				for (let i = 100; i <= 220; i += 10) {
+					const opt = $("<option>").val(i).html(i + "%");
+					line_height.append(opt);
+				}
 
-					for (let i = 10; i <= 32; i++) {
-						const opt = $("<option>").val(i).html(i + " px");
-						zoom.append(opt);
-					}
+				line_height.val(await localforage.getItem("epube.lineHeight") || DEFAULT_LINE_HEIGHT);
 
-					zoom.val(size);
-
-				});
-
-				localforage.getItem("epube.lineHeight").then(function(height) {
-
-					if (!height) height = DEFAULT_LINE_HEIGHT;
-
-					const zoom = $(".line_height").html("");
-
-					for (let i = 100; i <= 220; i += 10) {
-						const opt = $("<option>").val(i).html(i + "%");
-						zoom.append(opt);
-					}
-
-					zoom.val(height);
-
-				});
 			});
 
 			$('#dict-modal').on('shown.bs.modal', function() {
@@ -1137,8 +1114,37 @@ const Reader = {
 		init: async function() {
 
 			// we need to provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
-			const res_names = [ "dist/app-libs.min.js",
-				"dist/reader_iframe.min.js", "dist/reader_iframe.min.css" ];
+			// TODO: acquire this list dynamically somehow?
+			const res_names = [
+				"dist/app-libs.min.js",
+				"dist/reader_iframe.min.js",
+				"dist/reader_iframe.min.css",
+				"lib/fonts/fonts.css",
+				"lib/fonts/caeciliab.ttf",
+				"lib/fonts/caeciliai.ttf",
+				"lib/fonts/caecilia.ttf",
+				"lib/fonts/calibrib.ttf",
+				"lib/fonts/calibrii.ttf",
+				"lib/fonts/calibri.ttf",
+				"lib/fonts/calibriz.ttf",
+				"lib/fonts/cambriab.ttf",
+				"lib/fonts/cambriai.ttf",
+				"lib/fonts/cambria.ttf",
+				"lib/fonts/cambriaz.ttf",
+				"lib/fonts/consolab.ttf",
+				"lib/fonts/consolai.ttf",
+				"lib/fonts/consola.ttf",
+				"lib/fonts/consolaz.ttf",
+				"lib/fonts/fonts.css",
+				"lib/fonts/IBMPlexMono-BoldItalic.otf",
+				"lib/fonts/IBMPlexMono-Bold.otf",
+				"lib/fonts/IBMPlexMono-TextItalic.otf",
+				"lib/fonts/IBMPlexMono-Text.otf",
+				"lib/fonts/palabi.ttf",
+				"lib/fonts/palab.ttf",
+				"lib/fonts/palai.ttf",
+				"lib/fonts/pala.ttf"
+			];
 
 			const promises = [];
 			let load_failed = false;
@@ -1146,19 +1152,19 @@ const Reader = {
 			res_names.forEach((res_name) => {
 				console.log('[loader] loading resource', res_name);
 				const promise = fetch(res_name, {credentials: 'same-origin'}).then(function(resp) {
-					if (resp.status == 200) {
-						if (resp.url.indexOf('.ttf') != -1) {
-							return resp.blob().then((blob) => {
+					if (resp.ok) {
+						const url = new URL(resp.url);
+						url.searchParams.delete("ts");
 
-								const url = new URL(resp.url);
-								url.searchParams.delete("ts");
+						if (resp.url.match('\\.ttf|\\.otf')) {
+							return resp.blob().then((blob) => {
+								console.log('[loader] storing blob', url.href);
 
 								Reader.Loader._res_data[url.toString()] = URL.createObjectURL(blob);
 							});
 						} else {
 							return resp.text().then(function(data) {
-								const url = new URL(resp.url);
-								url.searchParams.delete("ts");
+								console.log('[loader] storing text', url.href);
 
 								Reader.Loader._res_data[url.toString()] = data;
 							})
