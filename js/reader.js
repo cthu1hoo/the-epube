@@ -1134,7 +1134,7 @@ const Reader = {
 	},
 	Loader: {
 		_res_data: [],
-		init: function() {
+		init: async function() {
 
 			// we need to provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
 			const res_names = [ "dist/app-libs.min.js",
@@ -1144,7 +1144,7 @@ const Reader = {
 			let load_failed = false;
 
 			res_names.forEach((res_name) => {
-				console.log('loading resource', res_name);
+				console.log('[loader] loading resource', res_name);
 				const promise = fetch(res_name, {credentials: 'same-origin'}).then(function(resp) {
 					if (resp.status == 200) {
 						if (resp.url.indexOf('.ttf') != -1) {
@@ -1164,28 +1164,25 @@ const Reader = {
 							})
 						}
 					} else {
-						console.warn('loader failed for resource', res_name, resp);
+						console.warn('[loader] failed for resource', res_name, resp);
 
-						// fonts are optional
-						if (res_name.indexOf('.ttf') == -1) {
-							$(".loading-message").html(`Unable to load resource.<br/><small>${res_name}</small>`);
-							load_failed = true;
-							return;
-						}
+						$(".loading-message").html(`Unable to load resource.<br/><small>${res_name}</small>`);
+
+						load_failed = true;
 					}
 				});
 
 				promises.push(promise);
 			});
 
-			Promise.allSettled(promises).then(() => {
-				console.log('resource load complete');
+			await Promise.allSettled(promises);
 
-				if (!load_failed)
-					Reader.initSecondStage();
-				else
-					Reader.applyTheme(); // fade in, etc
-			});
+			console.log('[loader] resource load complete, failed: ', load_failed);
+
+			if (!load_failed)
+				Reader.initSecondStage();
+			else
+				Reader.applyTheme(); // fade in, etc
 
 		},
 	},
