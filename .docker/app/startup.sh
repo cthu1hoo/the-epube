@@ -25,7 +25,6 @@ if [ -z $SKIP_RSYNC_ON_STARTUP ]; then
 	else
 		rsync -a --delete \
 			--exclude sessions \
-			--exclude lib/fonts \
 			--exclude db \
 			$SRC_DIR/ $DST_DIR/
 	fi
