@@ -97,7 +97,7 @@ const App = {
 						.text("Updated " + refreshed_files + " files...");
 				}
 
-				if (event.data == 'client-reload') {
+				if (event.data == 'refresh-finished') {
 					localforage.setItem("epube.cache-timestamp", App.last_mtime);
 					localforage.setItem("epube.cache-version", App.version);
 					window.location.reload()

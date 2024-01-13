@@ -280,17 +280,21 @@ const Reader = {
 				});
 
 				const base_url = window.location.href.match(/^.*\//)[0];
+
+				// TODO: use resource loader for offline
+				const fonts_css = typeof EpubeApp != "undefined" ? "/assets/android.css" : base_url + "/lib/fonts/fonts.css";
+				$(contents.document.head).append($(`<link type="text/css" rel="stylesheet" media="screen" href="${fonts_css}" />`));
+
 				const res_names = [ "dist/app-libs.min.js", "dist/reader_iframe.min.js" ];
-				const doc = contents.document;
 
 				for (let i = 0; i < res_names.length; i++) {
 
 					// we need to create script element with proper context, that is inside the iframe
-					const elem = doc.createElement("script");
+					const elem = contents.document.createElement("script");
 					elem.type = 'text/javascript';
 					elem.text = Reader.Loader._res_data[base_url + res_names[i]];
 
-					doc.head.appendChild(elem);
+					contents.document.head.appendChild(elem);
 				}
 
 				$(contents.document.head)
@@ -303,9 +307,7 @@ const Reader = {
 					$(contents.document).find("body")
 						.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
 						.addClass("theme-" + theme);
-
 				});
-
 			});
 
 			$('#settings-modal').on('shown.bs.modal', function() {
@@ -1133,8 +1135,8 @@ const Reader = {
 	Loader: {
 		_res_data: [],
 		init: function() {
-			// we need to preload resources for reader iframe because it can't utilize our
-			// service worker because while offline it is created outside our base server context
+
+			// we need to provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
 			const res_names = [ "dist/app-libs.min.js",
 				"dist/reader_iframe.min.js", "dist/reader_iframe.min.css" ];
 
