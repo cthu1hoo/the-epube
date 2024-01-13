@@ -1118,33 +1118,36 @@ const Reader = {
 			const res_names = [
 				"dist/app-libs.min.js",
 				"dist/reader_iframe.min.js",
-				"dist/reader_iframe.min.css",
-				"lib/fonts/fonts.css",
-				"lib/fonts/caeciliab.ttf",
-				"lib/fonts/caeciliai.ttf",
-				"lib/fonts/caecilia.ttf",
-				"lib/fonts/calibrib.ttf",
-				"lib/fonts/calibrii.ttf",
-				"lib/fonts/calibri.ttf",
-				"lib/fonts/calibriz.ttf",
-				"lib/fonts/cambriab.ttf",
-				"lib/fonts/cambriai.ttf",
-				"lib/fonts/cambria.ttf",
-				"lib/fonts/cambriaz.ttf",
-				"lib/fonts/consolab.ttf",
-				"lib/fonts/consolai.ttf",
-				"lib/fonts/consola.ttf",
-				"lib/fonts/consolaz.ttf",
-				"lib/fonts/fonts.css",
-				"lib/fonts/IBMPlexMono-BoldItalic.otf",
-				"lib/fonts/IBMPlexMono-Bold.otf",
-				"lib/fonts/IBMPlexMono-TextItalic.otf",
-				"lib/fonts/IBMPlexMono-Text.otf",
-				"lib/fonts/palabi.ttf",
-				"lib/fonts/palab.ttf",
-				"lib/fonts/palai.ttf",
-				"lib/fonts/pala.ttf"
-			];
+				"dist/reader_iframe.min.css" ];
+
+			if (typeof EpubeApp == "undefined")
+				res_names.push(
+					"lib/fonts/fonts.css",
+					"lib/fonts/caeciliab.ttf",
+					"lib/fonts/caeciliai.ttf",
+					"lib/fonts/caecilia.ttf",
+					"lib/fonts/calibrib.ttf",
+					"lib/fonts/calibrii.ttf",
+					"lib/fonts/calibri.ttf",
+					"lib/fonts/calibriz.ttf",
+					"lib/fonts/cambriab.ttf",
+					"lib/fonts/cambriai.ttf",
+					"lib/fonts/cambria.ttf",
+					"lib/fonts/cambriaz.ttf",
+					"lib/fonts/consolab.ttf",
+					"lib/fonts/consolai.ttf",
+					"lib/fonts/consola.ttf",
+					"lib/fonts/consolaz.ttf",
+					"lib/fonts/fonts.css",
+					"lib/fonts/IBMPlexMono-BoldItalic.otf",
+					"lib/fonts/IBMPlexMono-Bold.otf",
+					"lib/fonts/IBMPlexMono-TextItalic.otf",
+					"lib/fonts/IBMPlexMono-Text.otf",
+					"lib/fonts/palabi.ttf",
+					"lib/fonts/palab.ttf",
+					"lib/fonts/palai.ttf",
+					"lib/fonts/pala.ttf"
+				);
 
 			const promises = [];
 			let load_failed = false;
