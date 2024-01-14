@@ -520,7 +520,7 @@ const Reader = {
 				`);
 
 			$(".font_family").val(await localforage.getItem("epube.fontFamily") || DEFAULT_FONT_FAMILY);
-			$(".theme_name").val(await localforage.getItem("epube.theme"));
+			$(".theme_name").val(await localforage.getItem("epube.theme") || 'default');
 
 			const zoom = $(".font_size").html("");
 
@@ -1007,49 +1007,45 @@ const Reader = {
 		});
 
 	},
-	applyTheme: function() {
-		localforage.getItem("epube.theme").then(function(theme) {
-			if (!theme) theme = 'default';
+	applyTheme: async function() {
+		let theme = await localforage.getItem("epube.theme") || "default";
 
-			console.log('called for theme', theme);
+		console.log('called for theme', theme);
 
-			if (theme == "default" && typeof EpubeApp != "undefined")
-				if (EpubeApp.isNightMode())
-					theme = "night";
+		if (theme == "default" && typeof EpubeApp != "undefined")
+			if (EpubeApp.isNightMode())
+				theme = "night";
 
-			console.log('setting main UI theme', theme);
+		console.log('setting main UI theme', theme);
 
-			$("body")
-				.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
-				.addClass("epube-reader theme-" + theme)
-				.attr("data-is-loading", "false");
+		$("body")
+			.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
+			.addClass("epube-reader theme-" + theme)
+			.attr("data-is-loading", "false");
 
-			if (typeof EpubeApp != "undefined") {
+		if (typeof EpubeApp != "undefined") {
+			window.setTimeout(function() {
+				const bg_color = window.getComputedStyle(document.querySelector("body"), null)
+					.getPropertyValue("background-color");
 
-				window.setTimeout(function() {
-					const bg_color = window.getComputedStyle(document.querySelector("body"), null)
-						.getPropertyValue("background-color");
+				const match = bg_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
 
-					const match = bg_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
+				if (match) {
+					console.log("sending bgcolor", match);
 
-					if (match) {
-						console.log("sending bgcolor", match);
+					EpubeApp.setStatusBarColor(parseInt(match[1]), parseInt(match[2]), parseInt(match[3]));
+				}
+			}, 250);
+		}
 
-						EpubeApp.setStatusBarColor(parseInt(match[1]), parseInt(match[2]), parseInt(match[3]));
-					}
-				}, 250);
-			}
+		if (window.book)
+			$.each(window.book.rendition.getContents(), function(i, c) {
+				console.log('applying rendition theme', theme, 'to', c, c.document);
 
-			if (window.book)
-				$.each(window.book.rendition.getContents(), function(i, c) {
-					console.log('applying rendition theme', theme, 'to', c, c.document);
-
-					$(c.document).find("body")
-						.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
-						.addClass("theme-" + theme);
-				});
-
-		});
+				$(c.document).find("body")
+					.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
+					.addClass("theme-" + theme);
+			});
 	},
 	hotkeyHandler: function(e) {
 		try {
