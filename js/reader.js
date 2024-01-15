@@ -1270,9 +1270,6 @@ const Reader = {
 			if (book.locations.length() == 0)
 				return;
 
-			if (!Reader.startup_finished)
-				return false;
-
 			const column_hacks = await localforage.getItem("epube.enable-column-hacks");
 
 			if (column_hacks && Reader.Page._moved_next >= 20) {
@@ -1300,7 +1297,7 @@ const Reader = {
 					$("#chapter_pct").text(parseInt(displayed.page / displayed.total * 100) + '%')
 			}
 
-			if (Reader.last_stored_cfi != currentCfi && !Reader.Page._prevent_lastread) {
+			if (Reader.startup_finished && Reader.last_stored_cfi != currentCfi && !Reader.Page._prevent_lastread) {
 				const lastread_timestamp = new Date().getTime();
 
 				console.log("storing lastread", currentPct, currentCfi, lastread_timestamp);
