@@ -29,6 +29,7 @@ Promise.allSettled = Promise.allSettled || ((promises) => Promise.all(
 const Reader = {
 	csrf_token: "",
 	last_stored_cfi: "",
+	startup_finished: false,
 	hyphenate: {},
 	init: function() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
@@ -229,7 +230,10 @@ const Reader = {
 		Reader.initModals();
 		Reader.initToc(book);
 		Reader.initStyleHooks(book);
-		Reader.Page.openLastRead();
+		await Reader.Page.openLastRead();
+
+		console.log('startup finished');
+		Reader.startup_finished = true;
 	},
 	showBookInfo: async function(book) {
 		const bookinfo = await localforage.getItem(Reader.cacheId());
@@ -1255,7 +1259,7 @@ const Reader = {
 				Reader.Page._prevent_lastread = false;
 				Reader.Page._prevent_lastread_timeout = false;
 				console.log('unblocked last read updates');
-			}, 250);
+			}, 1000);
 
 			Reader.Page._prevent_lastread = true;
 		},
@@ -1265,6 +1269,9 @@ const Reader = {
 			// locations not generated yet
 			if (book.locations.length() == 0)
 				return;
+
+			if (!Reader.startup_finished)
+				return false;
 
 			const column_hacks = await localforage.getItem("epube.enable-column-hacks");
 
