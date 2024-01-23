@@ -1,8 +1,14 @@
 {
     "require": {
-        "j4mie/idiorm": "^1.5"
+        "j4mie/idiorm": "^1.5",
+        "jumbojett/openid-connect-php": "^1.0"
     },
-    "require-dev": {
+	"autoload": {
+		"psr-4": {
+			"": "classes/"
+		}
+	 },
+	 "require-dev": {
         "phpstan/phpstan": "^1.0"
     }
 }

@@ -6,7 +6,7 @@
 	if (stream_resolve_include_path("config.php"))
 		require_once "config.php";
 
-	require_once "autoload.php";
+	require_once "vendor/autoload.php";
 
 	/** its a dummy :( */
 	function T_sprintf(mixed ...$args) : string {
