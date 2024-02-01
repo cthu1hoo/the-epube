@@ -57,6 +57,9 @@ update-demo:
   extends: .deploy-helm-chart
   variables:
     HELM_CHART: oci://registry.fakecake.org/infra/helm-charts/the-epube
+    HELM_VALUES: .helm/values-demo.yaml
+    HELM_RELEASE: the-epube-demo
+    HELM_ARGS: --set imageTag=${CI_COMMIT_SHORT_SHA}
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_REGISTRY_USER != null && $UPDATE_DEMO == "true"
   stage: publish
