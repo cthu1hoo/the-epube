@@ -17,7 +17,7 @@
 		$pass_hash = 'SHA256:' . hash('sha256', "$username:" . trim($_REQUEST["password"]));
 
 		$user = ORM::for_table('epube_users')
-			->where('user', $username)
+			->where('username', $username)
 			->where('pass', $pass_hash)
 			->find_one();
 
@@ -62,7 +62,7 @@
 
 			if ($username) {
 				$user = ORM::for_table('epube_users')
-					->where('user', $username)
+					->where('username', $username)
 					->find_one();
 
 				if ($user) {

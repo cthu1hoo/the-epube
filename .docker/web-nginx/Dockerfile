@@ -1,4 +1,5 @@
-FROM registry.fakecake.org/docker.io/nginx:alpine
+ARG PROXY_REGISTRY
+FROM ${PROXY_REGISTRY}nginx:alpine
 
 COPY .docker/web-nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
 

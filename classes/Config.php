@@ -9,6 +9,12 @@ class Config {
 	// override defaults, defined below in _DEFAULTS[], via environment: DB_TYPE becomes EPUBE_DB_TYPE, etc
 
 	const DB_TYPE = "DB_TYPE";
+	const DB_HOST = "DB_HOST";
+	const DB_USER = "DB_USER";
+	const DB_NAME = "DB_NAME";
+	const DB_PASS = "DB_PASS";
+	const DB_PORT = "DB_PORT";
+
 	const SCRATCH_DB = "SCRATCH_DB";
 	const CALIBRE_DB = "CALIBRE_DB";
 	const BOOKS_DIR = "BOOKS_DIR";
@@ -22,6 +28,11 @@ class Config {
 
 	private const _DEFAULTS = [
 		Config::DB_TYPE => [ "sqlite", Config::T_STRING ],
+		Config::DB_HOST => [ "db", Config::T_STRING ],
+		Config::DB_USER => [ "", Config::T_STRING ],
+		Config::DB_NAME => [ "", Config::T_STRING ],
+		Config::DB_PASS => [ "", Config::T_STRING ],
+		Config::DB_PORT => [ "5432", Config::T_STRING ],
 		Config::SCRATCH_DB => [ "db/scratch.db", Config::T_STRING ],
 		Config::CALIBRE_DB => [ "", Config::T_STRING ],
 		Config::BOOKS_DIR => [ "", Config::T_STRING ],

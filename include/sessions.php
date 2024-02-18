@@ -30,7 +30,7 @@
 		if (!empty($_SESSION["owner"])) {
 
 			$user = ORM::for_table('epube_users')
-				->where('user', $_SESSION['owner'])
+				->where('username', $_SESSION['owner'])
 				->find_one();
 
 			if ($user && sha1($user->pass) == $_SESSION['pass_hash']) {

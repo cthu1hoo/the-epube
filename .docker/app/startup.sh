@@ -1,5 +1,12 @@
 #!/bin/sh -e
 
+if [ "$EPUBE_DB_TYPE" == "pgsql" ]; then
+	while ! pg_isready -h $EPUBE_DB_HOST -U $EPUBE_DB_USER; do
+		echo waiting until $EPUBE_DB_HOST is ready...
+		sleep 3
+	done
+fi
+
 if ! id app >/dev/null 2>&1; then
 	# what if i actually need a duplicate GID/UID group?
 
