@@ -21,3 +21,9 @@ create table if not exists epube_favorites(
 	id serial not null primary key,
 	bookid bigint not null,
 	owner varchar(200) not null references epube_users(username) on delete cascade);
+
+create table if not exists epube_sessions (id varchar(250) not null primary key,
+	data text,
+	expire integer not null);
+
+create index epube_sessions_expire_index on epube_sessions(expire);
