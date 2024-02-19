@@ -47,14 +47,7 @@
 	];
 
 	$check_files_mtime = array_merge($check_files_mtime, glob('lib/fonts/*'));
-
 	$check_files_mtime = array_filter($check_files_mtime, "file_exists");
-
-	$last_mtime = array_reduce(
-	            array_map("filemtime", $check_files_mtime),
-                function ($carry, $item) {
-                       return $item > $carry ? $item : $carry;
-               }, 0);
 
 	$mode = htmlspecialchars($_REQUEST["mode"] ?? "");
 
@@ -87,7 +80,6 @@
 							   App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
                         App.index_mode = "<?= $mode ?>";
                         App.version = "<?= Config::get_version(true) ?>";
-                        App.last_mtime = parseInt("<?= $last_mtime ?>");
                         App.init();
                     });
                 });
