@@ -1,25 +1,25 @@
 ARG PROXY_REGISTRY
-FROM ${PROXY_REGISTRY}alpine:3.16
+FROM ${PROXY_REGISTRY}alpine:3.18
 EXPOSE 9000/tcp
 
 ENV SCRIPT_ROOT=/opt/epube
 ENV SRC_DIR=/src/epube
 
-RUN apk add --no-cache php81 php81-fpm \
-	php81-pdo php81-gd php81-mbstring php81-pecl-apcu \
-	php81-pgsql php81-pdo_pgsql postgresql-client \
-	php81-intl php81-xml php81-session php81-opcache \
-	php81-dom php81-fileinfo php81-json \
-	php81-sqlite3 php81-pdo_sqlite sqlite \
-	php81-zip php81-curl php81-openssl git \
-	sudo php81-pecl-xdebug rsync && \
-	sed -i -e 's/post_max_size = 8M/post_max_size = 64M/' /etc/php81/php.ini && \
+RUN apk add --no-cache php82 php82-fpm \
+	php82-pdo php82-gd php82-mbstring php82-pecl-apcu \
+	php82-pgsql php82-pdo_pgsql postgresql-client \
+	php82-intl php82-xml php82-session php82-opcache \
+	php82-dom php82-fileinfo php82-json \
+	php82-sqlite3 php82-pdo_sqlite sqlite \
+	php82-zip php82-curl php82-openssl git \
+	sudo php82-pecl-xdebug rsync && \
+	sed -i -e 's/post_max_size = 8M/post_max_size = 64M/' /etc/php82/php.ini && \
 	sed -i -e 's/^listen = 127.0.0.1:9000/listen = 9000/' \
 		-e 's/;\(clear_env\) = .*/\1 = no/i' \
 		-e 's/^\(user\|group\) = .*/\1 = app/i' \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
-			/etc/php81/php-fpm.d/www.conf && \
+			/etc/php82/php-fpm.d/www.conf && \
 	mkdir -p /var/www ${SCRIPT_ROOT}/config.d
 
 ARG CI_COMMIT_BRANCH
