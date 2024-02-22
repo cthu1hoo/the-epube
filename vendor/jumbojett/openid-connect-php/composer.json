@@ -3,13 +3,14 @@
     "description": "Bare-bones OpenID Connect client",
     "license": "Apache-2.0",
     "require": {
-        "php": ">=7.0",
+        "php": ">=5.4",
+        "phpseclib/phpseclib" : "~2.0 || ^3.0",
         "ext-json": "*",
         "ext-curl": "*",
-        "phpseclib/phpseclib": "~3.0"
+        "paragonie/random_compat": ">=2"
     },
     "require-dev": {
-        "roave/security-advisories": "dev-latest",
+        "roave/security-advisories": "dev-master",
         "yoast/phpunit-polyfills": "^1.0"
     },
     "archive" : {
