@@ -47,7 +47,7 @@ if [ -r ${SCRIPT_ROOT}/restore.db ]; then
 fi
 
 chown -R $OWNER_UID:$OWNER_GID $DST_DIR \
-	/var/log/php82
+	/var/log/php83
 
 for d in db sessions; do
 	mkdir -p $DST_DIR/$d
@@ -62,7 +62,7 @@ if [ ! -z "${EPUBE_XDEBUG_ENABLED}" ]; then
 	fi
 	echo enabling xdebug with the following parameters:
 	env | grep EPUBE_XDEBUG
-	cat > /etc/php82/conf.d/50_xdebug.ini <<EOF
+	cat > /etc/php83/conf.d/50_xdebug.ini <<EOF
 zend_extension=xdebug.so
 xdebug.mode=debug
 xdebug.start_with_request = yes
@@ -72,21 +72,21 @@ EOF
 fi
 
 sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
-	/etc/php82/php.ini
+	/etc/php83/php.ini
 
 sed -i.bak "s/^\(pm.max_children\) = \(.*\)/\1 = ${PHP_WORKER_MAX_CHILDREN}/" \
-	/etc/php82/php-fpm.d/www.conf
+	/etc/php83/php-fpm.d/www.conf
 
-sudo -Eu app php82 $DST_DIR/update.php --update-schema=force-yes
+sudo -Eu app php83 $DST_DIR/update.php --update-schema=force-yes
 
 rm -f /tmp/error.log && mkfifo /tmp/error.log && chown app:app /tmp/error.log
 
 (tail -q -f /tmp/error.log >> /proc/1/fd/2) &
 
-if ! sudo -Eu app php82 $DST_DIR/update.php --user-list | grep -q "$EPUBE_ADMIN_USER"; then
-	sudo -Eu app php82 $DST_DIR/update.php --user-add "$EPUBE_ADMIN_USER:$EPUBE_ADMIN_PASS"
+if ! sudo -Eu app php83 $DST_DIR/update.php --user-list | grep -q "$EPUBE_ADMIN_USER"; then
+	sudo -Eu app php83 $DST_DIR/update.php --user-add "$EPUBE_ADMIN_USER:$EPUBE_ADMIN_PASS"
 fi
 
 touch $DST_DIR/.app_is_ready
 
-exec /usr/sbin/php-fpm82 --nodaemonize --force-stderr -R
+exec /usr/sbin/php-fpm83 --nodaemonize --force-stderr -R
