@@ -60,6 +60,16 @@ the-epube-dict:push-branch:
   needs:
     - job: the-epube-dict:build
 
+the-epube-dict:push-branch-docker-hub:
+  extends: .crane-image-registry-push-branch
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_DICT}
+    REGISTRY: docker.io
+    REGISTRY_USER: ${DOCKER_HUB_USER}
+    REGISTRY_PASSWORD: ${DOCKER_HUB_TOKEN}
+  needs:
+    - job: the-epube-dict:build
+
 the-epube-fpm-static:build:
   extends: .build-docker-kaniko-no-push
   variables:
