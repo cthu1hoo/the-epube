@@ -1,6 +1,8 @@
 variables:
   REGISTRY_PROJECT: cthulhoo
-  IMAGE_TAR_DICT: the-epube-dict.tar
+  IMAGE_TAR_DICT: image-dict.tar
+  IMAGE_TAR_FPM: image-fpm.tar
+  IMAGE_TAR_WEB: image-web.tar
 
 stages:
   - lint
@@ -37,7 +39,6 @@ the-epube-dict:build:
 the-epube-dict:push-master:
   extends: .crane-image-registry-push-master
   variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
     IMAGE_TAR: ${IMAGE_TAR_DICT}
   needs:
     - job: the-epube-dict:build
@@ -45,30 +46,49 @@ the-epube-dict:push-master:
 the-epube-dict:push-branch:
   extends: .crane-image-registry-push-branch
   variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
     IMAGE_TAR: ${IMAGE_TAR_DICT}
   needs:
     - job: the-epube-dict:build
 
-# the-epube-fpm-static:
-#   extends: .build-master
-#   variables:
-#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
+the-epube-fpm-static:build:
+  extends: .build-docker-kaniko-no-push
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
+    IMAGE_TAR: ${IMAGE_TAR_FPM}
 
-# the-epube-fpm-static:branch:
-#   extends: .build-branch
-#   variables:
-#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
+the-epube-fpm-static:push-master:
+  extends: .crane-image-registry-push-master
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_FPM}
+  needs:
+    - job: the-epube-fpm-static:build
 
-# the-epube-web-nginx:
-#   extends: .build-master
-#   variables:
-#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
+the-epube-fpm-static:push-branch:
+  extends: .crane-image-registry-push-branch
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_FPM}
+  needs:
+    - job: the-epube-fpm-static:build
 
-# the-epube-web-nginx:branch:
-#   extends: .build-branch
-#   variables:
-#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
+the-epube-web-nginx:build:
+  extends: .build-docker-kaniko-no-push
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
+    IMAGE_TAR: ${IMAGE_TAR_FPM}
+
+the-epube-web-nginx:push-master:
+  extends: .crane-image-registry-push-master
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_WEB}
+  needs:
+    - job: the-epube-web-nginx:build
+
+the-epube-web-nginx:push-branch:
+  extends: .crane-image-registry-push-branch
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_WEB}
+  needs:
+    - job: the-epube-web-nginx:build
 
 # update-demo:
 #   extends: .update-helm-imagetag
