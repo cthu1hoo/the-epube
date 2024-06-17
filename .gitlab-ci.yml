@@ -1,15 +1,20 @@
 variables:
   REGISTRY_PROJECT: cthulhoo
+  IMAGE_TAR_DICT: the-epube-dict.tar
 
 stages:
   - lint
   - build
+  - push
   - publish
 
 include:
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-build-docker-kaniko.yml
+  - project: 'ci/ci-templates'
+    ref: master
+    file: .ci-registry-push.yml
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-lint-common.yml
@@ -23,52 +28,64 @@ eslint:
 phpstan:
   extends: .phpstan
 
-the-epube-dict:
-  extends: .build-master
+the-epube-dict:build:
+  extends: .build-docker-kaniko-no-push
   variables:
     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
+    IMAGE_TAR: ${IMAGE_TAR_DICT}
 
-the-epube-dict:branch:
-  extends: .build-branch
+the-epube-dict:push-master:
+  extends: .crane-image-registry-push-master
   variables:
     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
+    IMAGE_TAR: ${IMAGE_TAR_DICT}
+  needs:
+    - job: the-epube-dict:build
 
-the-epube-fpm-static:
-  extends: .build-master
+the-epube-dict:push-branch:
+  extends: .crane-image-registry-push-branch
   variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/dict/Dockerfile
+    IMAGE_TAR: ${IMAGE_TAR_DICT}
+  needs:
+    - job: the-epube-dict:build
 
-the-epube-fpm-static:branch:
-  extends: .build-branch
-  variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
+# the-epube-fpm-static:
+#   extends: .build-master
+#   variables:
+#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
 
-the-epube-web-nginx:
-  extends: .build-master
-  variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
+# the-epube-fpm-static:branch:
+#   extends: .build-branch
+#   variables:
+#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
 
-the-epube-web-nginx:branch:
-  extends: .build-branch
-  variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
+# the-epube-web-nginx:
+#   extends: .build-master
+#   variables:
+#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
 
-update-demo:
-  extends: .update-helm-imagetag
-  variables:
-    CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube.git
-    CHART_VALUES: values-demo.yaml
-    ACCESS_TOKEN: ${DEMO_HELM_TOKEN}
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEMO_HELM_TOKEN != null
-  stage: publish
+# the-epube-web-nginx:branch:
+#   extends: .build-branch
+#   variables:
+#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
 
-update-prod:
-  extends: .update-helm-imagetag
-  variables:
-    CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube-prod.git
-    CHART_VALUES: values-prod.yaml
-    ACCESS_TOKEN: ${PROD_HELM_TOKEN}
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
-  stage: publish
+# update-demo:
+#   extends: .update-helm-imagetag
+#   variables:
+#     CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube.git
+#     CHART_VALUES: values-demo.yaml
+#     ACCESS_TOKEN: ${DEMO_HELM_TOKEN}
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEMO_HELM_TOKEN != null
+#   stage: publish
+
+# update-prod:
+#   extends: .update-helm-imagetag
+#   variables:
+#     CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube-prod.git
+#     CHART_VALUES: values-prod.yaml
+#     ACCESS_TOKEN: ${PROD_HELM_TOKEN}
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
+#   stage: publish
