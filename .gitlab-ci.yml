@@ -74,7 +74,7 @@ the-epube-web-nginx:build:
   extends: .build-docker-kaniko-no-push
   variables:
     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/web-nginx/Dockerfile
-    IMAGE_TAR: ${IMAGE_TAR_FPM}
+    IMAGE_TAR: ${IMAGE_TAR_WEB}
 
 the-epube-web-nginx:push-master:
   extends: .crane-image-registry-push-master
