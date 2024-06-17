@@ -100,22 +100,22 @@ the-epube-web-nginx:push-branch:
   needs:
     - job: the-epube-web-nginx:build
 
-# update-demo:
-#   extends: .update-helm-imagetag
-#   variables:
-#     CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube.git
-#     CHART_VALUES: values-demo.yaml
-#     ACCESS_TOKEN: ${DEMO_HELM_TOKEN}
-#   rules:
-#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEMO_HELM_TOKEN != null
-#   stage: publish
+update-demo:
+  extends: .update-helm-imagetag
+  variables:
+    CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube.git
+    CHART_VALUES: values-demo.yaml
+    ACCESS_TOKEN: ${DEMO_HELM_TOKEN}
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEMO_HELM_TOKEN != null
+  stage: publish
 
-# update-prod:
-#   extends: .update-helm-imagetag
-#   variables:
-#     CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube-prod.git
-#     CHART_VALUES: values-prod.yaml
-#     ACCESS_TOKEN: ${PROD_HELM_TOKEN}
-#   rules:
-#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
-#   stage: publish
+update-prod:
+  extends: .update-helm-imagetag
+  variables:
+    CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube-prod.git
+    CHART_VALUES: values-prod.yaml
+    ACCESS_TOKEN: ${PROD_HELM_TOKEN}
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
+  stage: publish
