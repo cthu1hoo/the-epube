@@ -50,6 +50,7 @@ the-epube-dict:push-master-gitlab:
     CRANE_REGISTRY: ${CI_REGISTRY}
     CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
     CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY_PROJECT: $[CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}
   needs:
     - job: the-epube-dict:build
 
@@ -87,6 +88,7 @@ the-epube-fpm-static:push-master-gitlab:
     CRANE_REGISTRY: ${CI_REGISTRY}
     CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
     CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY_PROJECT: $[CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}
   needs:
     - job: the-epube-fpm-static:build
 
@@ -124,6 +126,7 @@ the-epube-web-nginx:push-master-gitlab:
     CRANE_REGISTRY: ${CI_REGISTRY}
     CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
     CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY_PROJECT: $[CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}
   needs:
     - job: the-epube-web-nginx:build
 
