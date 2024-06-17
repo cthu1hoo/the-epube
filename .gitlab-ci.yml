@@ -48,6 +48,7 @@ the-epube-dict:push-master-docker-hub:
   variables:
     IMAGE_TAR: ${IMAGE_TAR_DICT}
     REGISTRY: docker.io
+    REGISTRY_PROJECT: cthulhoo
     REGISTRY_USER: ${DOCKER_HUB_USER}
     REGISTRY_PASSWORD: ${DOCKER_HUB_TOKEN}
   needs:
@@ -65,6 +66,7 @@ the-epube-dict:push-branch-docker-hub:
   variables:
     IMAGE_TAR: ${IMAGE_TAR_DICT}
     REGISTRY: docker.io
+    REGISTRY_PROJECT: cthulhoo
     REGISTRY_USER: ${DOCKER_HUB_USER}
     REGISTRY_PASSWORD: ${DOCKER_HUB_TOKEN}
   needs:
