@@ -30,13 +30,6 @@ eslint:
 phpstan:
   extends: .phpstan
 
-test:
-  stage: lint
-  image: ${INFRA_IMAGE}
-  script:
-    - env
-    - env | grep CI_
-
 the-epube-dict:build:
   extends: .build-docker-kaniko-no-push
   variables:
