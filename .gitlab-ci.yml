@@ -47,9 +47,9 @@ the-epube-dict:push-master-gitlab:
   extends: .crane-image-registry-push-master-docker-hub
   variables:
     IMAGE_TAR: ${IMAGE_TAR_DICT}
-    REGISTRY: ${CI_REGISTRY}
-    REGISTRY_USER: ${CI_REGISTRY_USER}
-    REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY: ${CI_REGISTRY}
+    CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
+    CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
   needs:
     - job: the-epube-dict:build
 
@@ -84,9 +84,9 @@ the-epube-fpm-static:push-master-gitlab:
   extends: .crane-image-registry-push-master
   variables:
     IMAGE_TAR: ${IMAGE_TAR_FPM}
-    REGISTRY: ${CI_REGISTRY}
-    REGISTRY_USER: ${CI_REGISTRY_USER}
-    REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY: ${CI_REGISTRY}
+    CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
+    CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
   needs:
     - job: the-epube-fpm-static:build
 
@@ -121,9 +121,9 @@ the-epube-web-nginx:push-master-gitlab:
   extends: .crane-image-registry-push-master
   variables:
     IMAGE_TAR: ${IMAGE_TAR_WEB}
-    REGISTRY: ${CI_REGISTRY}
-    REGISTRY_USER: ${CI_REGISTRY_USER}
-    REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
+    CRANE_REGISTRY: ${CI_REGISTRY}
+    CRANE_REGISTRY_USER: ${CI_REGISTRY_USER}
+    CRANE_REGISTRY_PASSWORD: ${CI_REGISTRY_PASSWORD}
   needs:
     - job: the-epube-web-nginx:build
 
