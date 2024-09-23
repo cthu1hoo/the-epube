@@ -26,6 +26,6 @@ ENV RESOLVER=${RESOLVER:-127.0.0.11}
 # See https://github.com/docker-library/docs/tree/master/nginx#using-environment-variables-in-nginx-configuration-new-in-119
 ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx
 
-RUN chown -R nginx /var/log/nginx /var/cache/nginx /run /etc/nginx
+RUN chown -R nginx /var/log/nginx /var/cache/nginx /etc/nginx
 
 USER nginx
