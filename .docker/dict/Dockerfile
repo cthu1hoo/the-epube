@@ -1,4 +1,4 @@
-FROM registry.fakecake.org/docker.io/debian:buster-slim
+FROM registry.fakecake.org/docker.io/debian:bookworm-slim
 
 RUN apt-get update && apt-get install -y dictd mueller7-dict procps net-tools
 
