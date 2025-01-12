@@ -30,6 +30,29 @@
 
 	function validate_session() : bool {
 		if (!empty($_SESSION["owner"])) {
+
+			$access_token = $_SESSION["access_token"] ?? null;
+
+			// verify oidc access token once an hour
+			if ($access_token && $_SESSION["access_token_last_check"] < time() - 3600) {
+
+					$oidc = new OpenIDConnectClient(Config::get(Config::OIDC_URL),
+							Config::get(Config::OIDC_CLIENT_ID),
+							Config::get(Config::OIDC_CLIENT_SECRET));
+
+					try {
+						$result = $oidc->introspectToken($access_token);
+
+						if (!$result->active)
+							return false;
+
+						$_SESSION["access_token_last_check"] = time();
+
+					} catch (Exception $e) {
+						return false;
+					}
+			}
+
 			$user = ORM::for_table('epube_users')
 				->where('username', $_SESSION['owner'])
 				->find_one();

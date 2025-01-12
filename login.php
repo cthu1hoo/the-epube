@@ -71,6 +71,9 @@
 
 					session_regenerate_id(true);
 
+					$_SESSION["access_token"] = $oidc->getAccessToken();
+					$_SESSION["access_token_last_check"] = time();
+
 					$_SESSION["owner"] = $username;
 					$_SESSION["pass_hash"] = sha1($user->pass);
 					$_SESSION["csrf_token"] = bin2hex(random_bytes(16));
