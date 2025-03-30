@@ -443,6 +443,13 @@ const Reader = {
 					}
 				});
 
+			$(".enable_wheel_checkbox")
+				.attr("checked", await localforage.getItem("epube.enable-wheel"))
+				.off("click")
+				.on("click", function(evt) {
+					localforage.setItem("epube.enable-wheel", evt.target.checked);
+				});
+
 			if (typeof EpubeApp != "undefined") {
 				$(".keep_ui_checkbox").parent().parent().hide();
 			} else {

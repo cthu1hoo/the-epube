@@ -1,6 +1,6 @@
 'use strict';
 
-/* global EpubeApp $ jQuery */
+/* global EpubeApp $ jQuery localforage */
 
 let Reader;
 let App;
@@ -50,11 +50,13 @@ jQuery(() => {
 		$(window).off("swipeleft swiperight");
 	});
 
-	$(window).on("wheel", function(evt) {
-		if (evt.originalEvent.deltaY > 0) {
-			Reader.Page.next();
-		} else if (evt.originalEvent.deltaY < 0) {
-			Reader.Page.prev();
+	$(window).on("wheel", async function(evt) {
+		if (await localforage.getItem("epube.enable-wheel")) {
+			if (evt.originalEvent.deltaY > 0) {
+				Reader.Page.next();
+			} else if (evt.originalEvent.deltaY < 0) {
+				Reader.Page.prev();
+			}
 		}
 	});
 
