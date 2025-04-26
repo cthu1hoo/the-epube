@@ -3,7 +3,7 @@ The Epube
 
 web EPUB reader using EPUB.js, Bootstrap, and Calibre.
 
-https://dev.tt-rss.org/fox/the-epube/wiki
+https://gitlab.tt-rss.org/main/the-epube/-/wikis/home
 
 Copyright (c) 2017 Andrew Dolgov (unless explicitly stated otherwise).
 
