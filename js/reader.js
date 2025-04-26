@@ -1045,6 +1045,8 @@ const Reader = {
 	},
 	markAsRead: async function() {
 		if (confirm("Mark book as read?")) {
+			$("#settings-modal").modal('hide');
+
 			const total = 100;
 			const lastCfi = window.book.locations.cfiFromPercentage(1);
 			const lastread_timestamp = new Date().getTime();
@@ -1056,6 +1058,8 @@ const Reader = {
 
 			await localforage.setItem(Reader.cacheId("lastread"),
 				{cfi: lastCfi, page: total, total: total, timestamp: lastread_timestamp});
+
+			await Reader.Page.openLastRead();
 		}
 	},
 	close: async function() {
@@ -1322,24 +1326,44 @@ const Reader = {
 			}
 		},
 		clearLastRead: async function() {
-			if (confirm("Clear stored last read location?")) {
+			if (confirm("Reset reading progress for this book?")) {
+				$("#settings-modal").modal('hide');
+
 				const total = window.book.locations.length();
 				const lastread_timestamp = new Date().getTime();
 
-				if (App.isOnline()) {
-					const data = await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: $.urlParam("id"), timestamp: lastread_timestamp });
-
-					$(".lastread_input").val(data.page + '%');
-				}
+				if (App.isOnline())
+					await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: $.urlParam("id"), timestamp: lastread_timestamp });
 
 				await localforage.setItem(Reader.cacheId("lastread"),
 					{cfi: "", page: 0, total: total, timestamp: lastread_timestamp});
 
 				await window.book.rendition.display(window.book.locations.cfiFromPercentage(0));
+
+				$(".lastread_input").val('0%');
+			}
+		},
+		resetLocations: async function() {
+			if (confirm("Reset stored pagination data? This will also reset reading progress.")) {
+				$("#settings-modal").modal('hide');
+
+				await localforage.removeItem(Reader.cacheId("lastread"));
+				await localforage.removeItem(Reader.cacheId("locations"));
+
+				await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: $.urlParam("id"), timestamp: new Date().getTime() })
+
+				// this might return 404 and its okay
+				await $.post("backend.php",
+					{ op: "deletepagination", id: $.urlParam("id") }).catch((e) => console.log(e))
+
+				window.location.reload();
 			}
 		},
 		openLastRead: async function() {
+			$(".loading").show();
 			$(".loading-message").html("Opening last read page…");
+
+			$("#settings-modal").modal('hide');
 
 			const rendition = window.book.rendition;
 

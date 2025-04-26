@@ -179,6 +179,24 @@
 		}
 		break;
 
+	case "deletepagination":
+		$bookid = (int) $_REQUEST["id"];
+
+		if ($bookid) {
+
+			$pag = ORM::for_table('epube_pagination')
+				->where('bookid', $bookid)
+				->find_one();
+
+			if ($pag) {
+				$pag->delete();
+			} else {
+				header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
+				echo "Not found.";
+			}
+		}
+		break;
+
 	case "getlastread":
 		$bookid = (int) $_REQUEST["id"];
 		$lastread = 0;

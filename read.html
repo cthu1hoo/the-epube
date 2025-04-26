@@ -147,7 +147,7 @@
 						<div class="input-group">
 							<input type="numeric" disabled="disabled" class="form-control lastread_input">
 							<span class="input-group-btn">
-								<button class="btn btn-danger" type="button" onclick="Reader.Page.clearLastRead()">Clear</button>
+								<button class="btn btn-danger" type="button" onclick="Reader.Page.clearLastRead()">Reset</button>
 							</span>
 						</div>
 					</div>
@@ -156,8 +156,9 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label"></label>
 					<div class="col-sm-9">
-						<button class="btn btn-default" type="button" onclick="Reader.Page.openLastRead()">Open last read page</button>
+						<button class="btn btn-default" type="button" onclick="Reader.Page.openLastRead()">Open last read</button>
 						<button class="btn btn-primary" type="button" onclick="Reader.markAsRead()">Mark as read</button>
+						<button class="btn btn-warning" type="button" onclick="Reader.Page.resetLocations()">Reset pagination</button>
 					</div>
   				</div>
 
