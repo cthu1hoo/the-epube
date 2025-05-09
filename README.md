@@ -3,7 +3,8 @@ The Epube
 
 web EPUB reader using EPUB.js, Bootstrap, and Calibre.
 
-https://gitlab.tt-rss.org/main/the-epube/-/wikis/home
+- https://tt-rss.org/ZeEpube/
+- https://gitlab.tt-rss.org/main/the-epube
 
 Copyright (c) 2017 Andrew Dolgov (unless explicitly stated otherwise).
 
