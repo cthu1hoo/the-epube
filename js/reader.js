@@ -987,13 +987,25 @@ const Reader = {
 				const bg_color = window.getComputedStyle(document.querySelector("body"), null)
 					.getPropertyValue("background-color");
 
-				const match = bg_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
+				let match = bg_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
 
 				if (match) {
 					console.log("sending bgcolor", match);
 
 					EpubeApp.setStatusBarColor(parseInt(match[1]), parseInt(match[2]), parseInt(match[3]));
 				}
+
+				const accent_color = window.getComputedStyle(document.querySelector(".header .title"), null)
+					.getPropertyValue("color");
+
+				match = accent_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
+
+				if (match) {
+					console.log("sending accent_color", match);
+
+					EpubeApp.setAccentColor(parseInt(match[1]), parseInt(match[2]), parseInt(match[3]));
+				}
+
 			}, 250);
 		}
 
