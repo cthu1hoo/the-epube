@@ -54,6 +54,11 @@ for d in db sessions; do
 	chmod -R 777 $DST_DIR/$d
 done
 
+# this is some next level bullshit
+# - https://stackoverflow.com/questions/65622914/why-would-i-get-a-php-pdoexception-complaining-that-it-cant-make-a-postgres-con
+# - fatal error: could not open certificate file "/root/.postgresql/postgresql.crt": Permission denied
+chown -R app:app /root # /.postgresql
+
 cp ${SCRIPT_ROOT}/config.docker.php $DST_DIR/config.php
 
 if [ ! -z "${EPUBE_XDEBUG_ENABLED}" ]; then
