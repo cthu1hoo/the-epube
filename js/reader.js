@@ -1407,7 +1407,7 @@ const Reader = {
 					console.log('got remote lastread', lr_remote);
 
 					if (lr_remote) {
-						if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.timestamp >= (lr_local.timestamp || 0))) {
+						if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.page >= (lr_local.page || 0))) {
 							console.log(`using remote lastread cfi ${lr_remote.cfi} (timestamp is newer or local timestamp is missing)`);
 
 							await localforage.setItem(Reader.cacheId("lastread"),
