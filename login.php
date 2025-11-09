@@ -97,7 +97,7 @@
 	<head>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<link href="lib/bootstrap/v3/css/bootstrap.min.css" rel="stylesheet" media="screen">
-		<link href="lib/bootstrap/v3/css/bootstrap-theme.min.css" rel="stylesheet" media="screen">
+		<link id="theme_css" href="lib/bootstrap/v3/css/theme-dark.min.css" rel="stylesheet" media="screen">
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 		<script src="dist/app-libs.min.js"></script>
 		<title>The Epube</title>
@@ -109,6 +109,23 @@
 			function oidc_login() {
 				window.location.href = '?op=perform-oidc-login';
 				return false;
+			}
+
+			function apply_night_mode(is_night) {
+				console.log("night mode changed to", is_night);
+
+				$("#theme_css").attr("href",
+					"lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
+			}
+
+			if (window.matchMedia) {
+				const mql = window.matchMedia('(prefers-color-scheme: dark)');
+
+				mql.addEventListener("change", () => {
+					apply_night_mode(mql.matches);
+				});
+
+				apply_night_mode(mql.matches);
 			}
 
 			$(document).ready(function() {
