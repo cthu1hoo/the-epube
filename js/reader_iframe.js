@@ -21,14 +21,6 @@ jQuery(() => {
 		Reader.Page.prev();
 	});
 
-	$(window).on("doubletap", function(evt) {
-		const sel = getSelection().toString().trim();
-
-		if (sel.match(/^$/)) {
-			Reader.toggleFullscreen();
-		}
-	});
-
 	$(window).on("click tap", function(evt) {
 		if (evt.button == 0) {
 
