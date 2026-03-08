@@ -13,6 +13,7 @@ function swallowError(error) {
 	this.emit('end')
  }
 
+ // https://jquerymobile.com/download-builder/
 gulp.task('minifyLibsJS', function(cb) {
 	gulp
 		.src([
@@ -22,7 +23,7 @@ gulp.task('minifyLibsJS', function(cb) {
 				'lib/epub.js/dist/epub.js',
 				//'node_modules/epubjs/dist/epub.js',
 				'node_modules/localforage/dist/localforage.js',
-				'lib/jquery.mobile-events.min.js',
+				'lib/jquery.mobile.custom.js',
 				'lib/hyphen/*.js'])
 		.pipe(concat('app-libs.min.js'))
 		.pipe(uglify())

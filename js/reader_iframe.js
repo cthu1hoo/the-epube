@@ -5,29 +5,21 @@
 let Reader;
 let App;
 
-function enable_swipes() {
-	$(window).off("swipeleft swiperight");
-
-	$(window).on("swipeleft", function() {
-		Reader.Page.next();
-	});
-
-	$(window).on("swiperight", function() {
-		Reader.Page.prev();
-	});
-}
-
 jQuery(() => {
 	Reader = parent.__get_reader();
 	App = parent.__get_app();
 
-	/*$(window).on("doubletap", function(evt) {
-		const sel = getSelection().toString().trim();
+	$(window).on("swipeleft", function() {
+		console.log('swipe left');
 
-		if (sel.match(/^$/)) {
-			Reader.toggleFullscreen();
-		}
-	}); */
+		Reader.Page.next();
+	});
+
+	$(window).on("swiperight", function() {
+		console.log('swipe right');
+
+		Reader.Page.prev();
+	});
 
 	$(window).on("click tap", function(evt) {
 		if (evt.button == 0) {
@@ -40,10 +32,6 @@ jQuery(() => {
 			else
 				Reader.showUI(true);
 		}
-	});
-
-	$(window).on("touchstart", function() {
-		enable_swipes();
 	});
 
 	$(window).on("mousedown", function() {
@@ -82,6 +70,5 @@ jQuery(() => {
 
 	});
 
-	enable_swipes();
 });
 
