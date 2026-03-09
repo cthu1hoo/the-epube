@@ -67,6 +67,7 @@ const App = {
 			$(".navbar").hide();
 			$(".epube-app-filler").show();
 			$(".separate-search").show();
+			$("body").addClass("is-epube-app");
 
 			if ($.urlParam("mode") == "favorites")
 				EpubeApp.setPage("PAGE_FAVORITES");
@@ -257,6 +258,7 @@ const App = {
 			if (typeof EpubeApp != "undefined") {
 				$(".navbar").hide();
 				$(".epube-app-filler").show();
+				$("body").addClass("is-epube-app");
 
 				EpubeApp.setPage("PAGE_OFFLINE");
 			}
