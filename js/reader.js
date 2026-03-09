@@ -1186,6 +1186,9 @@ const Reader = {
 	Loader: {
 		_res_data: [],
 		init: async function() {
+			if (typeof EpubeApp != "undefined") {
+				$("body").addClass("epube-app");
+			}
 
 			// we need to manually provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
 

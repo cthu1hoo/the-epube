@@ -133,6 +133,7 @@
 
 					if (typeof EpubeApp != "undefined") {
 						EpubeApp.setPage("PAGE_LOGIN");
+						$("body").addClass("is-epube-app");
 					}
 			});
 		</script>
