@@ -34,10 +34,6 @@ jQuery(() => {
 		}
 	});
 
-	$(window).on("mousedown", function() {
-		$(window).off("swipeleft swiperight");
-	});
-
 	$(window).on("wheel", async function(evt) {
 		if (await localforage.getItem("epube.enable-wheel")) {
 			if (evt.originalEvent.deltaY > 0) {
