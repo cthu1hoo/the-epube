@@ -286,7 +286,12 @@ const Reader = {
 			if (resp.ok) {
 				console.log("got locations from server");
 
-				locations = await resp.json();
+				// if this doesn't load, we'll generate locations and save them
+				try {
+					locations = await resp.json();
+				} catch (e) {
+					console.warn(e);
+				}
 
 				if (locations && typeof locations[0] == "string") {
 					console.log('saving locations locally...');
