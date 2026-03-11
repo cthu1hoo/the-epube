@@ -1148,6 +1148,7 @@ const Reader = {
 		list.html("");
 
 		if (query) {
+			list.html("<li>Loading, please wait...</li>");
 
 			/* eslint-disable prefer-spread */
 			Promise.all(
@@ -1158,6 +1159,8 @@ const Reader = {
 			)
 				.then((results) => Promise.resolve([].concat.apply([], results)))
 				.then(function(results) {
+					list.html("");
+
 					$.each(results, function (i, row) {
 						const a = $("<a>")
 							.attr('href', '#')
