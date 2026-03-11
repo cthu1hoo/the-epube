@@ -49,6 +49,7 @@ const App = {
 
 		console.log('setting prefilter for token', this.csrf_token);
 
+		/* eslint-disable no-unused-vars */
 		$.ajaxPrefilter(function(options, originalOptions, jqXHR) {
 			if (originalOptions.type !== 'post' || options.type !== 'post') {
 				return;
