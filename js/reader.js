@@ -30,6 +30,7 @@ const Reader = {
 	csrf_token: "",
 	last_stored_cfi: "",
 	startup_finished: false,
+	open_last_read_when_displayed: true,
 	hyphenate: {},
 	init: function() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
@@ -204,7 +205,7 @@ const Reader = {
 			minSpreadWidth: 961
 		});
 
-		$(".location").click(async function() {
+		$(".location").on('click', async function() {
 			const current = Math.floor(rendition.currentLocation().start.location / LOCATION_DIVISOR);
 			const total = Math.floor(book.locations.length() / LOCATION_DIVISOR);
 
@@ -222,17 +223,12 @@ const Reader = {
 			Reader.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
 		}
 
-		console.log('book displayed');
-
 		Reader.initRenditionHooks(book, rendition);
 		Reader.initModals();
 		Reader.initToc(book);
 
-		book.spine.hooks.content.register(function(doc/*, section */) {
-			Reader.cleanupEmbeddedStyles(doc);
-		});
-
-		await Reader.Page.openLastRead();
+		// open first page at startup, lastread will open when it is rendered
+		await rendition.display();
 
 		console.log('startup finished');
 		Reader.startup_finished = true;
@@ -321,6 +317,12 @@ const Reader = {
 		await localforage.setItem(Reader.cacheId("locations"), locations);
 	},
 	initRenditionHooks: function(book, rendition) {
+		console.log('initRenditionHooks');
+
+		book.spine.hooks.content.register(function(doc/*, section */) {
+			Reader.cleanupEmbeddedStyles(doc);
+		});
+
 		rendition.hooks.content.register(async (contents) => {
 
 			contents.on("linkClicked", (href) => {
@@ -382,7 +384,15 @@ const Reader = {
 			Reader.hotkeyHandler(e);
 		});
 
-		rendition.on('rendered', function(/*chapter*/) {
+		rendition.on('resized',  function(/*chapter*/) {
+			console.log('rendition resized');
+
+			Reader.open_last_read_when_displayed = true;
+		});
+
+		rendition.on('rendered', async function(/*chapter*/) {
+			console.log('rendition rendered');
+
 			$(".chapter").html($("<span>").addClass("glyphicon glyphicon-th-list"));
 
 			// TODO: this needs a proper implementation instead of a timeout hack
@@ -417,6 +427,17 @@ const Reader = {
 			} catch (e) {
 				console.warn(e);
 			}
+
+			if (Reader.open_last_read_when_displayed) {
+				Reader.open_last_read_when_displayed = false;
+
+				await Reader.Page.openLastRead();
+			}
+		});
+
+		// this seems to be called a lot more than rendered
+		rendition.on('displayed', function(/*chapter*/) {
+			console.log('rendition displayed');
 		});
 
 		rendition.on('relocated', (location) => Reader.Page.onRelocated(book, location));
@@ -996,7 +1017,7 @@ const Reader = {
 
 		if (window.book && window.book.rendition)
 			window.book.rendition.getContents().forEach((rendition) => {
-				console.log('applying styles and theme ', theme, 'to', rendition, 'document', rendition.document);
+				console.log(`applying styles and theme ${theme} to ${rendition}`);
 
 				rendition.css("font-size", fontSize);
 				rendition.css("font-family", "'" + fontFamily + "'");
@@ -1383,18 +1404,7 @@ const Reader = {
 			let location_found = false;
 
 			const lr_local = await localforage.getItem(Reader.cacheId("lastread")) || {};
-
 			console.log('got local lastread', lr_local);
-
-			if (lr_local && lr_local.cfi) {
-				console.log('using local lastread cfi', lr_local.cfi);
-				try {
-					await Reader.Page.moveToCfiVerify(rendition, lr_local.cfi);
-					location_found = true;
-				} catch (e) {
-					console.warn(e);
-				}
-			}
 
 			if (App.isOnline()) {
 				try {
@@ -1404,14 +1414,12 @@ const Reader = {
 
 					if (lr_remote) {
 						if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.page >= (lr_local.page || 0))) {
-							console.log(`using remote lastread cfi ${lr_remote.cfi} (timestamp is newer or local timestamp is missing)`);
+							console.log(`using remote lastread cfi ${lr_remote.cfi}: cfi is different and remote pct ${lr_remote.page}% is further than local pct ${lr_local.page}%`);
 
 							await localforage.setItem(Reader.cacheId("lastread"),
 								{cfi: lr_remote.cfi, page: lr_remote.page, total: lr_remote.total, timestamp: lr_remote.timestamp});
 
-							await Reader.Page.moveToCfiVerify(rendition, lr_remote.cfi);
-
-							location_found = true;
+							location_found = await Reader.Page.moveToCfiVerify(rendition, lr_remote.cfi);
 						}
 					}
 				} catch (e) {
@@ -1420,13 +1428,22 @@ const Reader = {
 				}
 			}
 
-			// fallback if there's no local nor remote location, open first page
-			if (!location_found)
-				rendition.display();
+			// for some reason this might not actually open *exact* CFI but it should generally be close enough after a few attempts,
+			// that's why we no longer reset to page 1 after trying local CFI
+			if (!location_found) {
+				if (lr_local && lr_local.cfi) {
+					console.log(`using local lastread cfi: ${lr_local.cfi}`);
+					try {
+						await Reader.Page.moveToCfiVerify(rendition, lr_local.cfi);
+					} catch (e) {
+						console.warn(e);
+					}
+				}
+			}
 
 			$(".loading").hide();
 		},
-		moveToCfiVerify: async function(rendition, cfi, attempts = 3) {
+		moveToCfiVerify: async function(rendition, cfi, attempts = 5) {
 			for (let att = 1; att < attempts; att++) {
 				Reader.Page.blockLastReadUpdate();
 
@@ -1435,13 +1452,23 @@ const Reader = {
 				/* eslint-disable no-await-in-loop */
 				await rendition.display(cfi); // we need to be synchronous here
 
-				const moved_to = rendition.currentLocation().start.cfi;
+				let moved_to = false;
+
+				try {
+					moved_to = rendition.currentLocation().start.cfi;
+				} catch (e) {
+					console.warn('location not yet available, will retry:', e);
+				}
 
 				console.log(`opened cfi ${moved_to} expected ${cfi}`);
 
-				if (moved_to == cfi)
-					return;
+				if (moved_to == cfi) {
+					console.log("cfi move verified!");
+					return true;
+				}
 			}
+
+			return false;
 		},
 	},
 	Settings: {
