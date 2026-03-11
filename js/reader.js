@@ -222,14 +222,16 @@ const Reader = {
 			Reader.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
 		}
 
-		Reader.applyStyles(true);
-
 		console.log('book displayed');
 
 		Reader.initRenditionHooks(book, rendition);
 		Reader.initModals();
 		Reader.initToc(book);
-		Reader.initStyleHooks(book);
+
+		book.spine.hooks.content.register(function(doc/*, section */) {
+			Reader.cleanupEmbeddedStyles(doc);
+		});
+
 		await Reader.Page.openLastRead();
 
 		console.log('startup finished');
@@ -639,50 +641,47 @@ const Reader = {
 
 		});
 	},
-	initStyleHooks: function(book) {
-		/* embedded styles may conflict with our font sizes, etc */
-		book.spine.hooks.content.register(function(doc/*, section */) {
+	/* embedded styles may conflict with our font sizes, etc */
+	cleanupEmbeddedStyles: function(doc) {
+		$(doc).find("p")
+				.filter((i, e) => (($(e).text().length >= MIN_LENGTH_TO_JUSTIFY) ? e : null))
+					.css("text-align", "justify");
 
-			$(doc).find("p")
-					.filter((i, e) => (($(e).text().length >= MIN_LENGTH_TO_JUSTIFY) ? e : null))
-						.css("text-align", "justify");
+		$(doc).find("html")
+				.attr("class", "");
 
-			$(doc).find("html")
-					.attr("class", "");
+		$(doc).find("pre")
+				.css("white-space", "pre-wrap");
 
-			$(doc).find("pre")
-					.css("white-space", "pre-wrap");
-
-			$(doc).find("a, p, span, em, i, strong, b, body, header, section, div, big, small, table, tr, td, ul, ol, li")
-					.attr("class", "")
-					.css("font-family", "inherit")
-					.css("font-size", "inherit")
-					.css("line-height", "inherit")
-					.css("color", "")
-					.css("border", "none ! important")
-					.css("background", "")
-					.css("background-color", "")
-					.attr("width", "")
-					.attr("height", "");
-
-			// same as above except for allowed font-size
-			$(doc).find("h1, h2, h3, h4, h5")
+		$(doc).find("a, p, span, em, i, strong, b, body, header, section, div, big, small, table, tr, td, ul, ol, li")
 				.attr("class", "")
 				.css("font-family", "inherit")
+				.css("font-size", "inherit")
+				.css("line-height", "inherit")
 				.css("color", "")
 				.css("border", "none ! important")
 				.css("background", "")
-				.css("background-color", "");
+				.css("background-color", "")
+				.attr("width", "")
+				.attr("height", "");
 
-			if (typeof Reader.hyphenate.en != "undefined") {
-				$(doc).find('p, div').each((i,p) => {
-					p = $(p);
+		// same as above except for allowed font-size
+		$(doc).find("h1, h2, h3, h4, h5")
+			.attr("class", "")
+			.css("font-family", "inherit")
+			.css("color", "")
+			.css("border", "none ! important")
+			.css("background", "")
+			.css("background-color", "");
 
-					p.html(Reader.hyphenate.en(p.html()));
-					p.html(Reader.hyphenate.ru(p.html()));
-				});
-			}
-		});
+		if (typeof Reader.hyphenate.en != "undefined") {
+			$(doc).find('p, div').each((i,p) => {
+				p = $(p);
+
+				p.html(Reader.hyphenate.en(p.html()));
+				p.html(Reader.hyphenate.ru(p.html()));
+			});
+		}
 	},
 	generateFontsCss: function(base_url) {
 		return `
@@ -930,7 +929,7 @@ const Reader = {
 		$(".toc-bar-entry.current-position")
 				.css('left', cur_pct + '%');
 	},
-	applyStyles: async function(default_only) {
+	applyTheme: async function() {
 		let fontSize = await localforage.getItem("epube.fontSize");
 		let fontFamily = await localforage.getItem("epube.fontFamily");
 		let lineHeight = await localforage.getItem("epube.lineHeight");
@@ -940,32 +939,19 @@ const Reader = {
 		lineHeight = lineHeight ? lineHeight + "%" : DEFAULT_LINE_HEIGHT + "%";
 
 		console.log('style', fontFamily, fontSize, lineHeight);
-		console.log('applying default theme...');
+		console.log('applying default theme styles...');
 
-		window.book.rendition.themes.default({
-			html: {
-				'font-size': fontSize,
-				'font-family': "'" + fontFamily + "'",
-				'line-height': lineHeight,
-				'text-align': 'justify',
-				'text-indent': '1em'
-			}
-		});
-
-		if (!default_only) {
-			console.log('applying rendition themes...');
-
-			$.each(window.book.rendition.getContents(), function(i, c) {
-				c.css("font-size", fontSize);
-				c.css("font-family", "'" + fontFamily + "'");
-				c.css("line-height", lineHeight);
-				c.css("text-align", 'justify');
+		if (window.book && window.book.rendition)
+			window.book.rendition.themes.default({
+				html: {
+					'font-size': fontSize,
+					'font-family': "'" + fontFamily + "'",
+					'line-height': lineHeight,
+					'text-align': 'justify',
+					'text-indent': '1em'
+				}
 			});
-		}
 
-		Reader.applyTheme();
-	},
-	applyTheme: async function() {
 		let theme = await localforage.getItem("epube.theme") || "default";
 
 		console.log('called for theme', theme);
@@ -1008,11 +994,16 @@ const Reader = {
 			}, 250);
 		}
 
-		if (window.book)
-			$.each(window.book.rendition.getContents(), function(i, c) {
-				console.log('applying rendition theme', theme, 'to', c, c.document);
+		if (window.book && window.book.rendition)
+			window.book.rendition.getContents().forEach((rendition) => {
+				console.log('applying styles and theme ', theme, 'to', rendition, 'document', rendition.document);
 
-				$(c.document).find("body")
+				rendition.css("font-size", fontSize);
+				rendition.css("font-family", "'" + fontFamily + "'");
+				rendition.css("line-height", lineHeight);
+				rendition.css("text-align", 'justify');
+
+				$(rendition.document).find("body")
 					.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
 					.addClass("theme-" + theme);
 			});
@@ -1461,19 +1452,19 @@ const Reader = {
 			const height = $(elem).val();
 
 			await localforage.setItem("epube.lineHeight", height);
-			Reader.applyStyles();
+			Reader.applyTheme();
 		},
 		onTextSizeChanged: async function(elem) {
 			const size = $(elem).val();
 
 			await localforage.setItem("epube.fontSize", size);
-			Reader.applyStyles();
+			Reader.applyTheme();
 		},
 		onFontChanged: async function(elem) {
 			const font = $(elem).val();
 
 			await localforage.setItem("epube.fontFamily", font);
-			Reader.applyStyles();
+			Reader.applyTheme();
 		}
 	}
 };
