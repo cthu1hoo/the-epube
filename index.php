@@ -49,6 +49,8 @@
 	$check_files_mtime = array_merge($check_files_mtime, glob('lib/fonts/*'));
 	$check_files_mtime = array_filter($check_files_mtime, "file_exists");
 
+	$build_timestamp = filemtime("dist/app.min.js");
+
 	$mode = htmlspecialchars($_REQUEST["mode"] ?? "");
 
 	$ldb = Db::pdo();
@@ -80,6 +82,7 @@
 							   App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
                         App.index_mode = "<?= $mode ?>";
                         App.version = "<?= Config::get_version(true) ?>";
+								App.buildTimestamp = "<?= $build_timestamp ?>";
                         App.init();
                     });
                 });

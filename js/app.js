@@ -40,6 +40,7 @@ const App = {
 	index_mode: "",
 	cached_urls: [],
 	version: "UNKNOWN",
+	buildTimestamp: 0,
 	csrf_token: "",
 	init: function() {
 		let refreshed_files = 0;
@@ -99,6 +100,7 @@ const App = {
 
 				if (event.data == 'refresh-finished') {
 					localforage.setItem("epube.cache-version", App.version);
+					localforage.setItem("epube.cache-timestamp", App.buildTimestamp);
 					window.location.reload()
 				}
 
