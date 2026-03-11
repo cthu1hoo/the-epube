@@ -930,46 +930,40 @@ const Reader = {
 		$(".toc-bar-entry.current-position")
 				.css('left', cur_pct + '%');
 	},
-	applyStyles: function(default_only) {
-		Promise.all([
-			localforage.getItem("epube.fontSize"),
-			localforage.getItem("epube.fontFamily"),
-			localforage.getItem("epube.lineHeight"),
-			localforage.getItem("epube.theme")
-		]).then(function(res) {
-			const fontSize = res[0] ? res[0] + "px" : DEFAULT_FONT_SIZE + "px";
-			const fontFamily = res[1] ? res[1] : DEFAULT_FONT_FAMILY;
-			const lineHeight = res[2] ? res[2] + "%" : DEFAULT_LINE_HEIGHT + "%";
-			//const themeName = res[3] ? res[3] : false;
+	applyStyles: async function(default_only) {
+		let fontSize = await localforage.getItem("epube.fontSize");
+		let fontFamily = await localforage.getItem("epube.fontFamily");
+		let lineHeight = await localforage.getItem("epube.lineHeight");
 
-			console.log('style', fontFamily, fontSize, lineHeight);
+		fontSize = fontSize ? fontSize + "px" : DEFAULT_FONT_SIZE + "px";
+		fontFamily = fontFamily ? fontFamily : DEFAULT_FONT_FAMILY;
+		lineHeight = lineHeight ? lineHeight + "%" : DEFAULT_LINE_HEIGHT + "%";
 
-			console.log('applying default theme...');
+		console.log('style', fontFamily, fontSize, lineHeight);
+		console.log('applying default theme...');
 
-			window.book.rendition.themes.default({
-				html: {
-					'font-size': fontSize,
-					'font-family': "'" + fontFamily + "'",
-					'line-height': lineHeight,
-					'text-align': 'justify',
-					'text-indent': '1em'
-				}
-			});
-
-			if (!default_only) {
-				console.log('applying rendition themes...');
-
-				$.each(window.book.rendition.getContents(), function(i, c) {
-					c.css("font-size", fontSize);
-					c.css("font-family", "'" + fontFamily + "'");
-					c.css("line-height", lineHeight);
-					c.css("text-align", 'justify');
-				});
+		window.book.rendition.themes.default({
+			html: {
+				'font-size': fontSize,
+				'font-family': "'" + fontFamily + "'",
+				'line-height': lineHeight,
+				'text-align': 'justify',
+				'text-indent': '1em'
 			}
-
-			Reader.applyTheme();
 		});
 
+		if (!default_only) {
+			console.log('applying rendition themes...');
+
+			$.each(window.book.rendition.getContents(), function(i, c) {
+				c.css("font-size", fontSize);
+				c.css("font-family", "'" + fontFamily + "'");
+				c.css("line-height", lineHeight);
+				c.css("text-align", 'justify');
+			});
+		}
+
+		Reader.applyTheme();
 	},
 	applyTheme: async function() {
 		let theme = await localforage.getItem("epube.theme") || "default";
