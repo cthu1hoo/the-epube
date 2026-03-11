@@ -70,26 +70,26 @@
 	<meta name="mobile-web-app-capable" content="yes">
 	<script src="dist/app.min.js"></script>
 	<script type="text/javascript">
-			'use strict';
+		'use strict';
 
-			if ('serviceWorker' in navigator) {
-            navigator.serviceWorker
-                .register('worker.js')
-                .then(function() {
-                    console.log("service worker registered");
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker
+				.register('worker.js')
+				.then(function() {
+					console.log("service worker registered");
 
-                    $(document).ready(function() {
-							   App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
-                        App.index_mode = "<?= $mode ?>";
-                        App.version = "<?= Config::get_version(true) ?>";
-								App.buildTimestamp = "<?= $build_timestamp ?>";
-                        App.init();
-                    });
-                });
-        } else {
-            alert("Service worker support missing in browser (are you using plain HTTP?).");
-        }
-    </script>
+					$(document).ready(function() {
+						App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
+						App.index_mode = "<?= $mode ?>";
+						App.version = "<?= Config::get_version(true) ?>";
+						App.buildTimestamp = "<?= $build_timestamp ?>";
+						App.init();
+					});
+				});
+		} else {
+			alert("Service worker support missing in browser (are you using plain HTTP?).");
+		}
+	</script>
 </head>
 <body class="epube-index">
 
