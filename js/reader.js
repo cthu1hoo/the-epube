@@ -395,11 +395,6 @@ const Reader = {
 
 			$(".chapter").html($("<span>").addClass("glyphicon glyphicon-th-list"));
 
-			// TODO: this needs a proper implementation instead of a timeout hack
-			setTimeout(() => {
-				Reader.Page._moved_next = 0;
-			}, 150);
-
 			Reader.applyTheme();
 			Reader.resizeSideColumns();
 
@@ -488,15 +483,6 @@ const Reader = {
 					localforage.setItem("epube.keep-ui-visible", evt.target.checked);
 				});
 			}
-
-			const enable_hacks = await localforage.getItem("epube.enable-column-hacks");
-
-			$(".enable_column_hacks_checkbox")
-				.attr("checked", enable_hacks)
-				.off("click")
-				.on("click", function(evt) {
-					localforage.setItem("epube.enable-column-hacks", evt.target.checked);
-				});
 
 			const stamp = await localforage.getItem("epube.cache-timestamp");
 			const version = await localforage.getItem("epube.cache-version");
@@ -1256,13 +1242,10 @@ const Reader = {
 		},
 	},
 	Page: {
-		_moved_next: 0,
 		_prevent_lastread_timeout: false,
 		_prevent_lastread: false,
 		next: function() {
 			window.book.rendition.next();
-
-			Reader.Page._moved_next += 1;
 
 			if (typeof EpubeApp != "undefined")
 				EpubeApp.showActionBar(false);
@@ -1304,19 +1287,9 @@ const Reader = {
 			Reader.Page._prevent_lastread = true;
 		},
 		onRelocated: async function (book, location) {
-			const rendition = book.rendition;
-
 			// locations not generated yet
 			if (book.locations.length() == 0)
 				return;
-
-			const column_hacks = await localforage.getItem("epube.enable-column-hacks");
-
-			if (column_hacks && Reader.Page._moved_next >= 20) {
-				console.log('forcing re-render because of column hacks');
-				rendition.onResized($("#reader").width());
-				Reader.Page._moved_next = 0;
-			}
 
 			const currentCfi = location.start.cfi;
 			const currentPct = parseInt(book.locations.percentageFromCfi(currentCfi) * 100);
