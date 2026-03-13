@@ -9,17 +9,19 @@ jQuery(() => {
 	Reader = parent.__get_reader();
 	App = parent.__get_app();
 
-	$(window).on("swipeleft", function() {
-		console.log('swipe left');
+	if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
+		$(window).on("swipeleft", function() {
+			console.log('swipe left');
 
-		Reader.Page.next();
-	});
+			Reader.Page.next();
+		});
 
-	$(window).on("swiperight", function() {
-		console.log('swipe right');
+		$(window).on("swiperight", function() {
+			console.log('swipe right');
 
-		Reader.Page.prev();
-	});
+			Reader.Page.prev();
+		});
+	}
 
 	$(window).on("click tap", function(evt) {
 		if (evt.button == 0) {
