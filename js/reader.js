@@ -67,6 +67,8 @@ const Reader = {
 
 		Reader.Loader.init();
 	},
+	// another method, maybe use this: window.matchMedia("(pointer: coarse)").matches
+	// https://stackoverflow.com/questions/4817029/whats-an-optimal-or-efficient-way-to-detect-a-touch-screen-device-using-javas
 	isTouchDevice: function() {
 		return (('ontouchstart' in window) ||
 			(navigator.maxTouchPoints > 0) ||
