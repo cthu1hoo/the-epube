@@ -395,6 +395,7 @@ const Reader = {
 		rendition.on('resized',  function(/*chapter*/) {
 			console.log('rendition resized');
 
+			Reader.Page.blockLastReadUpdate();
 			Reader.open_last_read_when_displayed = true;
 		});
 
