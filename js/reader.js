@@ -235,6 +235,7 @@ const Reader = {
 		Reader.initToc(book);
 
 		// open first page at startup, lastread will open when it is rendered
+		Reader.Page.blockLastReadUpdate();
 		await rendition.display();
 
 		console.log('startup finished');
@@ -1423,7 +1424,35 @@ const Reader = {
 
 			$(".loading").hide();
 		},
-		moveToCfiVerify: async function(rendition, cfi, attempts = 5) {
+		calculateCfiDelta: function(a, b) {
+			const acfi = new ePub.CFI(a);
+			const bcfi = new ePub.CFI(b);
+
+			console.log('calculateCfiDelta', acfi, bcfi);
+
+			if (acfi.path.steps.length != bcfi.path.steps.length)
+				return -1;
+
+			let delta = 0;
+
+			// this is about as ad-hoc as it gets...
+			for (let i = 0; i < acfi.path.steps.length; i++) {
+
+				// is this possible? who knows!
+				if (acfi.path.steps[i].type != bcfi.path.steps[i].type)
+					return -1;
+
+				// different "filepos" or w/e
+				if (acfi.path.steps[i].id != bcfi.path.steps[i].id)
+					return -1;
+
+				if (acfi.path.steps[i].id === null && acfi.path.steps[i].type === 'element')
+					delta += Math.abs(acfi.path.steps[i].index - bcfi.path.steps[i].index);
+			}
+
+			return delta;
+		},
+		moveToCfiVerify: async function(rendition, cfi, attempts = 5, maxDelta = 5) {
 			for (let att = 1; att < attempts; att++) {
 				Reader.Page.blockLastReadUpdate();
 
@@ -1440,11 +1469,17 @@ const Reader = {
 					console.warn('location not yet available, will retry:', e);
 				}
 
-				console.log(`opened cfi ${moved_to} expected ${cfi}`);
+				try {
+					const delta = Reader.Page.calculateCfiDelta(cfi, moved_to);
 
-				if (moved_to == cfi) {
-					console.log("cfi move verified!");
-					return true;
+					console.log(`opened cfi ${moved_to} expected ${cfi}; delta: ${delta}`);
+
+					if (moved_to == cfi || (delta != -1 && delta <= maxDelta)) {
+						console.log("cfi move verified!");
+						return true;
+					}
+				} catch (e) {
+					console.warn('exception while parsing cfi, will retry: ', e);
 				}
 			}
 
