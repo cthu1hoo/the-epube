@@ -317,7 +317,19 @@ const Reader = {
 
 		$(".loading-message").html("Preparing locations…");
 
-		locations = await book.locations.generate(100);
+		let generate_queue_max = 0;
+
+		locations = await book.locations.generate(100, (queue) => {
+			if (!generate_queue_max)
+				generate_queue_max = queue.length();
+
+			// what if there's only one section or something and queue is already zero
+			if (generate_queue_max > 0) {
+				const queue_pct = parseInt((1 - queue.length() / generate_queue_max) * 100);
+
+				$(".loading-message").html(`Preparing locations (${queue_pct}%)…`);
+			}
+		});
 
 		$.post("backend.php", { op: "storepagination", id: $.urlParam("id"),
 			payload: JSON.stringify(locations), total: 100});
@@ -1423,7 +1435,7 @@ const Reader = {
 				}
 			}
 
-			$(".loading").hide();
+			$(".loading").fadeOut();
 		},
 		calculateCfiDelta: function(a, b) {
 			const acfi = new ePub.CFI(a);
