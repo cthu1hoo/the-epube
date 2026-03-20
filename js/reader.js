@@ -1423,7 +1423,7 @@ const Reader = {
 				}
 			}
 
-			$(".loading").hide();
+			$(".loading").fadeOut();
 		},
 		calculateCfiDelta: function(a, b) {
 			const acfi = new ePub.CFI(a);
