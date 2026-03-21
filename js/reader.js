@@ -385,13 +385,9 @@ const Reader = {
 
 			const base_url = window.location.href.match(/^.*\//)[0];
 
-			if (typeof EpubeApp != "undefined") {
-				$(contents.document.head).append($(`<link type="text/css" rel="stylesheet" media="screen" href="/assets/android.css" />`));
-			} else {
-				$(contents.document.head)
-					.append($("<style type='text/css'>")
-						.text(Reader.generateFontsCss(base_url)));
-			}
+			$(contents.document.head)
+				.append($("<style type='text/css'>")
+					.text(Reader.generateFontsCss(base_url)));
 
 			$(contents.document.head)
 				.append($("<style type='text/css'>")
