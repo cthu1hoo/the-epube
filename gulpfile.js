@@ -42,14 +42,6 @@ gulp.task('minifyJS', function(cb) {
 		.on('error', swallowError)
 		.pipe(gulp.dest('dist/'));
 
-	gulp
-		.src('js/reader_iframe.js')
-		.pipe(concat('reader_iframe.min.js'))
-		.pipe(uglify())
-		.on('error', swallowError)
-		.pipe(gulp.dest('dist/'))
-		.pipe(touch());
-
 		cb();
 });
 
