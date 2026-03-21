@@ -405,19 +405,31 @@ const Reader = {
 
 			console.log('contents', contents);
 
-			if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
-					$(contents.window).on("swipeleft", function() {
+			$(contents.window).on("wheel", async function(evt) {
+				if (await localforage.getItem("epube.enable-wheel")) {
+					if (evt.originalEvent.deltaY > 0) {
+						Reader.Page.next();
+					} else if (evt.originalEvent.deltaY < 0) {
+						Reader.Page.prev();
+					}
+				}
+			});
+
+			// need to figure out how to do swipes safely (invisible overlay which passes text selection?)
+
+			/* if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
+					$(window).on("swipeleft", function() {
 						console.log('swipe left');
 
 						Reader.Page.next();
 					});
 
-					$(contents.window).on("swiperight", function() {
+					$(window).on("swiperight", function() {
 						console.log('swipe right');
 
 						Reader.Page.prev();
 					});
-			}
+			} */
 
 		});
 
@@ -432,8 +444,8 @@ const Reader = {
 			Reader.open_last_read_when_displayed = true;
 		});
 
-		rendition.on('rendered', async function(/*chapter*/) {
-			console.log('rendition rendered');
+		rendition.on('rendered', async function(section) {
+			console.log('rendition rendered section', section);
 
 			$(".chapter").html($("<span>").addClass("glyphicon glyphicon-th-list"));
 
@@ -1087,10 +1099,13 @@ const Reader = {
 	},
 	resizeSideColumns: function() {
 		let width = $("#reader").position().left;
-		const iframe = $("#reader iframe")[0];
 
-		if (iframe && iframe.contentWindow.$)
-			width += parseInt(iframe.contentWindow.$("body").css("padding-left"));
+		if (window.book && window.book.rendition)
+			window.book.rendition.getContents().forEach((rendition) => {
+				width += parseInt(rendition.window.getComputedStyle(rendition.document.querySelector('body')).getPropertyValue('padding-left'));
+			});
+
+		console.log(`resizing side columns to ${width} px`);
 
 		$("#left, #right").width(width);
 	},

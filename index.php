@@ -27,7 +27,6 @@
 	setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
 		"/", "", Config::is_server_https());
 
-    // TODO: this should be unified with the service worker cache list
     $check_files_mtime = [
 		'manifest.json',
 		'worker.js',
@@ -37,7 +36,6 @@
 		'dist/app.min.js',
 		'dist/app.min.css',
 		'dist/app-libs.min.js',
-		'dist/reader_iframe.min.js',
 		'dist/reader_iframe.min.css',
 		'offline.html',
 		'lib/bootstrap/v3/css/bootstrap-theme.min.css',
