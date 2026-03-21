@@ -208,7 +208,7 @@ const Reader = {
 		const rendition = book.renderTo("reader", {
 			width: '100%',
 			height: '100%',
-			allowScriptedContent: true,
+			allowScriptedContent: false,
 			minSpreadWidth: 961
 		});
 
@@ -361,6 +361,26 @@ const Reader = {
 				}
 			});
 
+			contents.on("selected", async (cfiRange) => {
+				if (App.isOnline()) {
+					const range = await book.getRange(cfiRange);
+					const selection = range.endContainer.data.substring(range.startOffset, range.endOffset);
+
+					console.log('selected', cfiRange, selection);
+
+					if (selection.match(/^[\w­]+$/)) {
+						Reader.lookupWord(selection, () => {
+							if (typeof EpubeApp != "undefined")
+								EpubeApp.showActionBar(false);
+
+								contents.window.requestAnimationFrame(() => {
+									contents.window.getSelection().removeAllRanges();
+								});
+						});
+					}
+				}
+			});
+
 			// get our stuff from resource loader and inject into iframe content
 
 			const base_url = window.location.href.match(/^.*\//)[0];
@@ -373,21 +393,6 @@ const Reader = {
 						.text(Reader.generateFontsCss(base_url)));
 			}
 
-			const script_names = [
-				"dist/app-libs.min.js",
-				"dist/reader_iframe.min.js"
-			];
-
-			for (let i = 0; i < script_names.length; i++) {
-
-				// we need to create script element with proper context, that is inside the iframe
-				const elem = contents.document.createElement("script");
-				elem.type = 'text/javascript';
-				elem.text = Reader.Loader._res_data[base_url + script_names[i]];
-
-				contents.document.head.appendChild(elem);
-			}
-
 			$(contents.document.head)
 				.append($("<style type='text/css'>")
 					.text(Reader.Loader._res_data[base_url + 'dist/reader_iframe.min.css']));
@@ -397,6 +402,22 @@ const Reader = {
 			$(contents.document).find("body")
 				.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
 				.addClass("theme-" + theme);
+
+			console.log('contents', contents);
+
+			if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
+					$(contents.window).on("swipeleft", function() {
+						console.log('swipe left');
+
+						Reader.Page.next();
+					});
+
+					$(contents.window).on("swiperight", function() {
+						console.log('swipe right');
+
+						Reader.Page.prev();
+					});
+			}
 
 		});
 
@@ -1024,7 +1045,7 @@ const Reader = {
 
 		if (window.book && window.book.rendition)
 			window.book.rendition.getContents().forEach((rendition) => {
-				console.log(`applying styles and theme ${theme} to ${rendition}`);
+				console.log(`applying styles and theme ${theme} to `, rendition);
 
 				rendition.css("font-size", fontSize);
 				rendition.css("font-family", "'" + fontFamily + "'");
@@ -1148,6 +1169,8 @@ const Reader = {
 	},
 	lookupWord: async function(word, callback) {
 		word = word.replace(/­/g, "");
+
+		console.log('lookupWord', word);
 
 		$(".dict_result").html('Loading, please wait...');
 
