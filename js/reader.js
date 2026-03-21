@@ -1154,22 +1154,6 @@ const Reader = {
 	cacheId: function(suffix) {
 		return "epube-book." + $.urlParam("b") + (suffix ? "." + suffix : "");
 	},
-	toggleFullscreen: function() {
-		if (typeof EpubeApp != "undefined") {
-			/* noop, handled elsewhere */
-		} else {
-			const element = document.documentElement;
-			const isFullscreen = document.webkitIsFullScreen || document.mozFullScreen || false;
-
-			element.requestFullScreen = element.requestFullScreen || element.webkitRequestFullScreen || element.mozRequestFullScreen ||
-				function () { return false; };
-
-			document.cancelFullScreen = document.cancelFullScreen || document.webkitCancelFullScreen || document.mozCancelFullScreen ||
-				function () { return false; };
-
-			isFullscreen ? document.cancelFullScreen() : element.requestFullScreen();
-		}
-	},
 	showUI: function(show) {
 		if (show)
 			$(".header,.footer").fadeIn();
