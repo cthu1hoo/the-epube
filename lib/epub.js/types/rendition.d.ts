@@ -74,8 +74,8 @@ export default class Rendition {
 
     clear(): void;
 
-    currentLocation(): DisplayedLocation;
-    currentLocation(): Promise<DisplayedLocation>;
+    currentLocation(): Location;
+    currentLocation(): Promise<Location>;
 
     destroy(): void;
 
@@ -88,7 +88,7 @@ export default class Rendition {
 
     flow(flow: string): void;
 
-    getContents(): Contents;
+    getContents(): Contents[];
 
     getRange(cfi: string, ignoreClass?: string): Range;
 
