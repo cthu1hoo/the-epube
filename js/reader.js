@@ -28,6 +28,8 @@ class ReaderClass extends AppCommon {
 
 	_prevent_lastread;
 
+	book;
+
 	init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
@@ -80,8 +82,8 @@ class ReaderClass extends AppCommon {
 	onOfflineModeChanged(offline) {
 		console.log('onOfflineModeChanged', offline);
 
-		if (!offline && window.book) {
-			const book = window.book;
+		if (!offline && this.book) {
+			const book = this.book;
 
 			console.log("we're online, storing lastread");
 
@@ -196,7 +198,6 @@ class ReaderClass extends AppCommon {
 		const book = ePub();
 
 		this.book = book;
-		window.book = book; // TODO remove
 
 		try {
 			await book.open(book_data);
@@ -628,6 +629,8 @@ class ReaderClass extends AppCommon {
 	}
 
 	initToc(book) {
+		const _reader = this;
+
 		function toc_loc_msg(href) {
 			try {
 				const cfiBase = book.spine.get(href).cfiBase;
@@ -636,7 +639,7 @@ class ReaderClass extends AppCommon {
 					return k.indexOf(cfiBase) != -1
 				});
 
-				return Math.round(window.book.locations.locationFromCfi(loc) / LOCATION_DIVISOR);
+				return Math.round(_reader.book.locations.locationFromCfi(loc) / LOCATION_DIVISOR);
 
 			} catch (e) {
 				console.warn(e);
@@ -1033,8 +1036,8 @@ class ReaderClass extends AppCommon {
 		console.log('style', fontFamily, fontSize, lineHeight);
 		console.log('applying default theme styles...');
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.themes.default({
+		if (this.book && this.book.rendition)
+			this.book.rendition.themes.default({
 				html: {
 					'font-size': fontSize,
 					'font-family': "'" + fontFamily + "'",
@@ -1086,8 +1089,8 @@ class ReaderClass extends AppCommon {
 			}, 250);
 		}
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.getContents().forEach((rendition) => {
+		if (this.book && this.book.rendition)
+			this.book.rendition.getContents().forEach((rendition) => {
 				console.log(`applying styles and theme ${theme} to `, rendition);
 
 				rendition.css("font-size", fontSize);
@@ -1133,8 +1136,8 @@ class ReaderClass extends AppCommon {
 	resizeSideColumns() {
 		let width = $("#reader").position().left;
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.getContents().forEach((rendition) => {
+		if (this.book && this.book.rendition)
+			this.book.rendition.getContents().forEach((rendition) => {
 				width += parseInt(rendition.window.getComputedStyle(rendition.document.querySelector('body')).getPropertyValue('padding-left'));
 			});
 
@@ -1148,7 +1151,7 @@ class ReaderClass extends AppCommon {
 			$("#settings-modal").modal('hide');
 
 			const total = 100;
-			const lastCfi = window.book.locations.cfiFromPercentage(1);
+			const lastCfi = this.book.locations.cfiFromPercentage(1);
 			const lastread_timestamp = new Date().getTime();
 
 			if (this.isOnline()) {
@@ -1164,10 +1167,10 @@ class ReaderClass extends AppCommon {
 	}
 
 	async close() {
-		const location = window.book.rendition.currentLocation();
+		const location = this.book.rendition.currentLocation();
 
 		const currentCfi = location.start.cfi;
-		const currentPage = Math.round(window.book.locations.percentageFromCfi(currentCfi) * 100);
+		const currentPage = Math.round(this.book.locations.percentageFromCfi(currentCfi) * 100);
 		const totalPages = 100;
 		const lastread_timestamp = new Date().getTime();
 
@@ -1242,8 +1245,8 @@ class ReaderClass extends AppCommon {
 
 			/* eslint-disable prefer-spread */
 			Promise.all(
-				window.book.spine.spineItems.map(
-					(item) => item.load(window.book.load.bind(window.book))
+				this.book.spine.spineItems.map(
+					(item) => item.load(this.book.load.bind(this.book))
 						.then(item.find.bind(item, query))
 						.finally(item.unload.bind(item)))
 			)
@@ -1254,11 +1257,11 @@ class ReaderClass extends AppCommon {
 					$.each(results, (i, row) => {
 						const a = $("<a>")
 							.attr('href', '#')
-							.html("<b class='pull-right'>" + window.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
+							.html("<b class='pull-right'>" + this.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
 							.attr('data-cfi', row.cfi)
 							.attr('data-id', row.id)
-							.click(function() {
-								window.book.rendition.display(a.attr('data-cfi'));
+							.on('click', () => {
+								this.book.rendition.display(a.attr('data-cfi'));
 							});
 
 						list.append($("<li>").append(a));
@@ -1268,7 +1271,7 @@ class ReaderClass extends AppCommon {
 	}
 
 	nextPage() {
-			window.book.rendition.next();
+			this.book.rendition.next();
 
 			if (typeof EpubeApp != "undefined")
 				EpubeApp.showActionBar(false);
@@ -1279,7 +1282,7 @@ class ReaderClass extends AppCommon {
 	}
 
 	prevPage() {
-		window.book.rendition.prev();
+		this.book.rendition.prev();
 
 		if (typeof EpubeApp != "undefined")
 			EpubeApp.showActionBar(false);
@@ -1289,11 +1292,11 @@ class ReaderClass extends AppCommon {
 			});
 	}
 
-	static async openPrevious(elem) {
+	async openPrevious(elem) {
 		const cfi = $(elem).attr("data-location-cfi");
 
 		if (cfi)
-			await window.book.rendition.display(cfi);
+			await this.book.rendition.display(cfi);
 
 		$(elem).fadeOut();
 	}
@@ -1359,7 +1362,7 @@ class ReaderClass extends AppCommon {
 		if (confirm("Reset reading progress for this book?")) {
 			$("#settings-modal").modal('hide');
 
-			const total = window.book.locations.length();
+			const total = this.book.locations.length();
 			const lastread_timestamp = new Date().getTime();
 
 			if (this.isOnline())
@@ -1368,7 +1371,7 @@ class ReaderClass extends AppCommon {
 			await localforage.setItem(this.cacheId("lastread"),
 				{cfi: "", page: 0, total: total, timestamp: lastread_timestamp});
 
-			await window.book.rendition.display(window.book.locations.cfiFromPercentage(0));
+			await this.book.rendition.display(this.book.locations.cfiFromPercentage(0));
 
 			$(".lastread_input").val('0%');
 		}
@@ -1397,7 +1400,7 @@ class ReaderClass extends AppCommon {
 
 		$("#settings-modal").modal('hide');
 
-		const rendition = window.book.rendition;
+		const rendition = this.book.rendition;
 
 		if (!rendition) {
 			console.error('no rendition to work on');
