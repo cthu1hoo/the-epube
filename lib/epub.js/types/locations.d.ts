@@ -9,7 +9,7 @@ export default class Locations {
 
   process(section: Section): Promise<Array<string>>;
 
-  locationFromCfi(cfi: string | EpubCFI): Location;
+  locationFromCfi(cfi: string | EpubCFI): number;
 
   percentageFromCfi(cfi: string | EpubCFI): number;
 
@@ -29,6 +29,8 @@ export default class Locations {
   length(): number;
 
   destroy(): void;
+
+  _locations: Array<string>;
 
   private createRange(): {
     startContainer: Element,

@@ -28,6 +28,9 @@ class ReaderClass extends AppCommon {
 
 	_prevent_lastread;
 
+	/**
+	 * @type {ePub.Book}
+	 */
 	book;
 
 	init() {
@@ -83,12 +86,10 @@ class ReaderClass extends AppCommon {
 		console.log('onOfflineModeChanged', offline);
 
 		if (!offline && this.book) {
-			const book = this.book;
-
 			console.log("we're online, storing lastread");
 
-			const currentCfi = book.rendition.currentLocation().start.cfi;
-			const currentPage = Math.round(book.locations.percentageFromCfi(currentCfi) * 100); // TODO wtf
+			const currentCfi = this.book.rendition.currentLocation().start.cfi;
+			const currentPage = Math.round(this.book.locations.percentageFromCfi(currentCfi) * 100); // TODO wtf
 
 			$.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPage,
 				cfi: currentCfi, timestamp: new Date().getTime() }, function() {
@@ -194,27 +195,24 @@ class ReaderClass extends AppCommon {
 	}
 
 	async openBookData(book_data) {
-		// @ts-ignore
-		const book = ePub();
-
-		this.book = book;
+		this.book = new ePub.Book();
 
 		try {
-			await book.open(book_data);
+			await this.book.open(book_data);
 		} catch (e) {
 			console.error(e);
 			$(".loading-message").html("Unable to open book.<br/><small>" + e.message + "</small>");
 			return;
 		}
 
-		await book.ready;
+		await this.book.ready;
 
 		console.log('book is ready');
 
-		await this.showBookInfo(book);
-		await this.loadLocations(book);
+		await this.showBookInfo(this.book);
+		await this.loadLocations(this.book);
 
-		const rendition = book.renderTo("reader", {
+		const rendition = this.book.renderTo("reader", {
 			width: '100%',
 			height: '100%',
 			allowScriptedContent: false,
@@ -223,12 +221,12 @@ class ReaderClass extends AppCommon {
 
 		$(".location").on('click', async () => {
 			const current = Math.floor(rendition.currentLocation().start.location / LOCATION_DIVISOR);
-			const total = Math.floor(book.locations.length() / LOCATION_DIVISOR);
+			const total = Math.floor(this.book.locations.length() / LOCATION_DIVISOR);
 
 			const page = prompt("Jump to location [1-" + total + "]", String(current));
 
 			if (page)
-				await rendition.display(book.locations._locations[parseInt(page) * LOCATION_DIVISOR]);
+				await rendition.display(this.book.locations._locations[parseInt(page) * LOCATION_DIVISOR]);
 		});
 
 		const enable_hyphens = await localforage.getItem("epube.enable-hyphens");
@@ -239,9 +237,9 @@ class ReaderClass extends AppCommon {
 			this.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
 		}
 
-		this.initRenditionHooks(book, rendition);
+		this.initRenditionHooks(this.book, rendition);
 		this.initModals();
-		this.initToc(book);
+		this.initToc(this.book);
 
 		// open first page at startup, lastread will open when it is rendered
 		this.blockLastReadUpdate();
@@ -1244,6 +1242,7 @@ class ReaderClass extends AppCommon {
 			Promise.all(
 				this.book.spine.spineItems.map(
 					(item) => item.load(this.book.load.bind(this.book))
+						// @ts-ignore TODO something wrong with the types (?)
 						.then(item.find.bind(item, query))
 						.finally(item.unload.bind(item)))
 			)
