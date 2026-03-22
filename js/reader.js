@@ -467,9 +467,6 @@ class ReaderClass extends AppCommon {
 		rendition.on('rendered', async (section) => {
 			console.log('rendition rendered section', section);
 
-			// @ts-ignore
-			$(".chapter").html($("<span>").addClass("glyphicon glyphicon-th-list"));
-
 			this.applyTheme();
 			this.resizeSideColumns();
 
@@ -489,7 +486,7 @@ class ReaderClass extends AppCommon {
 					});
 
 					if (toc_entry && toc_entry.label)
-						$(".chapter").append("&nbsp;" + toc_entry.label.trim() + " | ");
+						$(".chapter_title").html(toc_entry.label.trim() + " | ");
 
 					this.generateTocBar(book, this.flattenToc(book));
 				}
