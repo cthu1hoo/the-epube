@@ -1,4 +1,5 @@
 // @ts-check
+
 'use strict';
 
 /* global localforage, EpubeApp, $ */
@@ -28,14 +29,7 @@ class Cookie {
 	}
 }
 
-class AppClass {
-	_dl_progress_timeout;
-	index_mode = "";
-	cached_urls = [];
-	version = "UNKNOWN";
-	buildTimestamp = 0;
-	csrf_token = "";
-
+class AppCommon {
 	urlParam(name){
 		try {
 			const results = new RegExp('[\?&]' + name + '=([^&#]*)').exec(window.location.href);
@@ -44,6 +38,52 @@ class AppClass {
 			return 0;
 		}
 	}
+
+	isOnline() {
+		if (typeof EpubeApp != "undefined" && typeof EpubeApp.isOnline != "undefined")
+			return EpubeApp.isOnline();
+		else
+			return navigator.onLine;
+	}
+
+	initNightMode() {
+		if (typeof EpubeApp != "undefined") {
+			this.applyNightMode(EpubeApp.isNightMode());
+			return;
+		}
+
+		if (window.matchMedia) {
+			const mql = window.matchMedia('(prefers-color-scheme: dark)');
+
+			mql.addEventListener("change", () => {
+				this.applyNightMode(mql.matches);
+			});
+
+			this.applyNightMode(mql.matches);
+		}
+	}
+
+	applyNightMode(is_night) {
+		console.log("night mode changed to", is_night);
+
+		$("#theme_css").attr("href",
+			"lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
+	}
+}
+
+/* exported AppClass */
+class AppClass extends AppCommon {
+	_dl_progress_timeout;
+
+	index_mode = "";
+
+	cached_urls = [];
+
+	version = "UNKNOWN";
+
+	buildTimestamp = 0;
+
+	csrf_token = "";
 
 	init() {
 		let refreshed_files = 0;
@@ -158,7 +198,7 @@ class AppClass {
 
 	showCovers() {
 		$("img[data-book-id]").each((i, elem) => {
-			let e = $(elem);
+			const e = $(elem);
 
 			if (e.attr('data-cover-link')) {
 				const img = $("<img>")
@@ -243,39 +283,8 @@ class AppClass {
 		}
 	}
 
-	isOnline() {
-		if (typeof EpubeApp != "undefined" && typeof EpubeApp.isOnline != "undefined")
-			return EpubeApp.isOnline();
-		else
-			return navigator.onLine;
-	}
-
 	appCheckOffline() {
 		EpubeApp.setOffline(!this.isOnline);
-	}
-
-	initNightMode() {
-		if (typeof EpubeApp != "undefined") {
-			this.applyNightMode(EpubeApp.isNightMode());
-			return;
-		}
-
-		if (window.matchMedia) {
-			const mql = window.matchMedia('(prefers-color-scheme: dark)');
-
-			mql.addEventListener("change", () => {
-				this.applyNightMode(mql.matches);
-			});
-
-			this.applyNightMode(mql.matches);
-		}
-	}
-
-	applyNightMode(is_night) {
-		console.log("night mode changed to", is_night);
-
-		$("#theme_css").attr("href",
-			"lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
 	}
 
 	updateOfflinePrompts() {
@@ -342,7 +351,7 @@ class AppClass {
 			if (data) {
 				const cacheId = 'epube-book.' + bookId;
 
-				localforage.setItem(cacheId, data).then(async (data) => {
+				localforage.setItem(cacheId, data).then((data) => {
 
 					console.log(cacheId + ' got data');
 
@@ -405,7 +414,7 @@ class AppClass {
 		});
 	}
 
-	async getAll() {
+	getAll() {
 		if (confirm("Download all books on this page?")) {
 
 			$(".row > div").each((i, row) => {
@@ -413,7 +422,6 @@ class AppClass {
 				const dropitem = $(row).find(".offline_dropitem")[0];
 
 				if (bookId) {
-
 					const cacheId = 'epube-book.' + bookId;
 
 					localforage.getItem(cacheId).then((book) => {
