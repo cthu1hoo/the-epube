@@ -17,6 +17,16 @@ services:
     ports:
       - 127.0.0.1:15432:5432
 
+  dict:
+    environment:
+      SKIP_RSYNC_ON_STARTUP: true
+    build:
+      dockerfile: .docker/dict/Dockerfile
+      context: .
+    restart: unless-stopped
+    env_file:
+      - .env
+
   app:
     environment:
       SKIP_RSYNC_ON_STARTUP: true
