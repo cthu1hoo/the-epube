@@ -33,7 +33,7 @@ class ReaderClass extends AppCommon {
 	 */
 	book;
 
-	init() {
+	async init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
 		console.log('setting prefilter for token', this.csrf_token);
@@ -68,12 +68,17 @@ class ReaderClass extends AppCommon {
 
 		this.loader = new ReaderLoader();
 
-		/* this.loader.init((load_failed) => {
-			if (!load_failed)
-				this.initSecondStage();
-			else
-				this.applyTheme(); // fade in, etc
-		}); */
+		const load_failed = await this.loader.init();
+
+		console.log('[init] load failed', load_failed);
+
+		if (!load_failed) {
+			this.initSecondStage();
+		} else {
+			this.applyTheme();
+
+			$(".loading-message").text('Resource loader failed to initialize.');
+		}
 	}
 
 	// another method, maybe use this: window.matchMedia("(pointer: coarse)").matches
@@ -1596,7 +1601,7 @@ class ReaderLoader {
 
 	CACHE_NAME = 'epube-v3';
 
-	async init(callback) {
+	async init() {
 		if (typeof EpubeApp != "undefined") {
 			$("body").addClass("epube-app");
 		}
@@ -1645,6 +1650,6 @@ class ReaderLoader {
 
 		console.log('[loader] resource load complete, failed: ', load_failed);
 
-		callback(load_failed)
+		return load_failed;
 	}
 }
