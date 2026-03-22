@@ -174,9 +174,20 @@
         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
         <h4 class="modal-title">Dictionary Lookup</h4>
       </div>
-		<input type="hidden" class="dict_query" value=""/>
       <div class="modal-body">
-			<div class="dict_result"> </div>
+
+			<form class="form-horizontal" onsubmit="return false;">
+				<div class="form-group">
+					<label class="col-sm-4 control-label">Lookup word:</label>
+					<div class="col-sm-8">
+						<input type="search" class="form-control dict_query" onchange="Reader.lookupWord(null, null, '.dict_query')">
+					</div>
+  				</div>
+
+				<div class="dict_result"> </div>
+
+			</form>
+
       </div>
       <div class="modal-footer">
         <button type="button" class="dict_search_btn btn-default btn">Web search</button>

@@ -1207,7 +1207,10 @@ class ReaderClass extends AppCommon {
 			$(".header,.footer").fadeIn();
 	}
 
-	async lookupWord(word, callback) {
+	async lookupWord(word, callback, elem) {
+		if (elem)
+			word = $(elem).val();
+
 		word = word.replace(/­/g, "");
 
 		console.log('lookupWord', word);
