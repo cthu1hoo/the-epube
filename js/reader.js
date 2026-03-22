@@ -33,7 +33,7 @@ class ReaderClass extends AppCommon {
 	 */
 	book;
 
-	init() {
+	async init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
 		console.log('setting prefilter for token', this.csrf_token);
@@ -68,12 +68,17 @@ class ReaderClass extends AppCommon {
 
 		this.loader = new ReaderLoader();
 
-		this.loader.init((load_failed) => {
-			if (!load_failed)
-				this.initSecondStage();
-			else
-				this.applyTheme(); // fade in, etc
-		});
+		const load_failed = await this.loader.init();
+
+		console.log('[init] load failed', load_failed);
+
+		if (!load_failed) {
+			this.initSecondStage();
+		} else {
+			this.applyTheme();
+
+			$(".loading-message").text('Resource loader failed to initialize.');
+		}
 	}
 
 	// another method, maybe use this: window.matchMedia("(pointer: coarse)").matches
@@ -82,6 +87,9 @@ class ReaderClass extends AppCommon {
 		return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 	}
 
+	/**
+	 * @param {boolean} offline
+	 */
 	onOfflineModeChanged(offline) {
 		console.log('onOfflineModeChanged', offline);
 
@@ -249,6 +257,9 @@ class ReaderClass extends AppCommon {
 		this.startup_finished = true;
 	}
 
+	/**
+	 * @param {ePub.Book} book
+	 */
 	async showBookInfo(book) {
 		const bookinfo = await localforage.getItem(this.cacheId());
 
@@ -259,7 +270,7 @@ class ReaderClass extends AppCommon {
 			title = bookinfo.title;
 			author = bookinfo.author_sort;
 		} else {
-			const metadata = book.package.metadata;
+			const metadata = book.packaging.metadata;
 
 			title = metadata.title;
 			author = metadata.creator;
@@ -277,6 +288,9 @@ class ReaderClass extends AppCommon {
 		}
 	}
 
+	/**
+	 * @param {ePub.Book} book
+	 */
 	async loadLocations(book) {
 		let locations = await localforage.getItem(this.cacheId("locations"));
 
@@ -346,6 +360,10 @@ class ReaderClass extends AppCommon {
 		await localforage.setItem(this.cacheId("locations"), locations);
 	}
 
+	/**
+	 * @param {ePub.Book} book
+	 * @param {ePub.Rendition} rendition
+	 */
 	initRenditionHooks(book, rendition) {
 		console.log('initRenditionHooks');
 
@@ -374,6 +392,7 @@ class ReaderClass extends AppCommon {
 			contents.on("selected", async (cfiRange) => {
 				if (this.isOnline()) {
 					const range = await book.getRange(cfiRange);
+
 					const selection = range.endContainer.data.substring(range.startOffset, range.endOffset);
 
 					console.log('selected', cfiRange, selection);
@@ -462,8 +481,8 @@ class ReaderClass extends AppCommon {
 			this.open_last_read_when_displayed = true;
 		});
 
-		rendition.on('rendered', async (section) => {
-			console.log('rendition rendered section', section);
+		rendition.on('rendered', async (/* section */) => {
+			console.log('rendition rendered');
 
 			this.applyTheme();
 			this.resizeSideColumns();
@@ -505,7 +524,7 @@ class ReaderClass extends AppCommon {
 			console.log('rendition displayed');
 		});
 
-		rendition.on('relocated', (location) => this.onRelocated(book, location));
+		rendition.on('relocated', (/** @type {ePub.Location} */ location) => this.onRelocated(book, location));
 	}
 
 	initModals() {
@@ -959,6 +978,11 @@ class ReaderClass extends AppCommon {
 		return rv;
 	}
 
+	/**
+	 * @param { ePub.Book } book
+	 *
+	 * @returns { ePub.NavItem[] }
+	 */
 	flattenToc(book) {
 		if (this._flattened_toc) {
 			return this._flattened_toc;
@@ -966,6 +990,7 @@ class ReaderClass extends AppCommon {
 			let rv = [];
 
 			$.each(book.navigation.toc, (i, r) => {
+				// @ts-ignore
 				r._nest = 0;
 
 				rv.push(r);
@@ -978,6 +1003,10 @@ class ReaderClass extends AppCommon {
 		}
 	}
 
+	/**
+	 * @param { ePub.Book } book
+	 * @param { any[] } toc
+	 */
 	generateTocBar(book, toc) {
 		$(".spacer")
 			.html("");
@@ -1288,6 +1317,9 @@ class ReaderClass extends AppCommon {
 			});
 	}
 
+	/**
+	 * @param {HTMLElement} elem
+	 */
 	async openPrevious(elem) {
 		const cfi = $(elem).attr("data-location-cfi");
 
@@ -1312,6 +1344,10 @@ class ReaderClass extends AppCommon {
 		this._prevent_lastread = true;
 	}
 
+	/**
+	 * @param { ePub.Book } book
+	 * @param { ePub.Location } location
+	 */
 	async onRelocated(book, location) {
 		// locations not generated yet
 		if (book.locations.length() == 0)
@@ -1446,6 +1482,10 @@ class ReaderClass extends AppCommon {
 		$(".loading").fadeOut();
 	}
 
+	/**
+	 * @param {string} a
+	 * @param {string} b
+	 */
 	calculateCfiDelta(a, b) {
 		// @ts-ignore
 		const acfi = new ePub.CFI(a);
@@ -1477,6 +1517,10 @@ class ReaderClass extends AppCommon {
 		return delta;
 	}
 
+	/**
+	 * @param {ePub.Rendition} rendition
+	 * @param {string} cfi
+	 */
 	async moveToCfiVerify(rendition, cfi, attempts = 5, maxDelta = 5) {
 		for (let att = 1; att < attempts; att++) {
 			this.blockLastReadUpdate();
@@ -1486,7 +1530,7 @@ class ReaderClass extends AppCommon {
 			/* eslint-disable no-await-in-loop */
 			await rendition.display(cfi); // we need to be synchronous here
 
-			let moved_to = false;
+			let moved_to;
 
 			try {
 				moved_to = rendition.currentLocation().start.cfi;
@@ -1511,6 +1555,9 @@ class ReaderClass extends AppCommon {
 		return false;
 	}
 
+	/**
+	 * @param {HTMLElement} elem
+	 */
 	async onThemeChanged(elem) {
 		const theme = $(elem).val();
 
@@ -1518,6 +1565,9 @@ class ReaderClass extends AppCommon {
 		this.applyTheme();
 	}
 
+	/**
+	 * @param {HTMLElement} elem
+	 */
 	async onLineHeightChanged(elem) {
 		const height = $(elem).val();
 
@@ -1525,6 +1575,9 @@ class ReaderClass extends AppCommon {
 		this.applyTheme();
 	}
 
+	/**
+	 * @param {HTMLElement} elem
+	 */
 	async onTextSizeChanged(elem) {
 		const size = $(elem).val();
 
@@ -1532,6 +1585,9 @@ class ReaderClass extends AppCommon {
 		this.applyTheme();
 	}
 
+	/**
+	 * @param {HTMLElement} elem
+	 */
 	async onFontChanged(elem) {
 		const font = $(elem).val();
 
@@ -1545,7 +1601,7 @@ class ReaderLoader {
 
 	CACHE_NAME = 'epube-v3';
 
-	async init(callback) {
+	async init() {
 		if (typeof EpubeApp != "undefined") {
 			$("body").addClass("epube-app");
 		}
@@ -1594,6 +1650,6 @@ class ReaderLoader {
 
 		console.log('[loader] resource load complete, failed: ', load_failed);
 
-		callback(load_failed)
+		return load_failed;
 	}
 }

@@ -5,7 +5,7 @@ import EpubCFI from "./epubcfi";
 export default class Locations {
   constructor(spine: Spine, request?: Function, pause?: number);
 
-  generate(chars: number): Promise<Array<string>>;
+  generate(chars: number, callback: Function): Promise<Array<string>>;
 
   process(section: Section): Promise<Array<string>>;
 
