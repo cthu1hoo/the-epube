@@ -27,6 +27,8 @@
 	<script type="text/javascript">
 		'use strict';
 
+		const Reader = new ReaderClass();
+
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker
 					.register('worker.js')
@@ -57,7 +59,7 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Font:</label>
 					<div class="col-sm-9">
-						<select class="font_family form-control" onchange="Reader.Settings.onFontChanged(this)">
+						<select class="font_family form-control" onchange="Reader.onFontChanged(this)">
 							<option>Arial</option>
 							<option>Caecilia</option>
 							<option>Calibri</option>
@@ -77,21 +79,21 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Text size:</label>
 					<div class="col-sm-9">
-						<select class="font_size form-control" onchange="Reader.Settings.onTextSizeChanged(this)"></select>
+						<select class="font_size form-control" onchange="Reader.onTextSizeChanged(this)"></select>
 					</div>
   				</div>
 
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Line height:</label>
 					<div class="col-sm-9">
-						<select class="line_height form-control" onchange="Reader.Settings.onLineHeightChanged(this)"></select>
+						<select class="line_height form-control" onchange="Reader.onLineHeightChanged(this)"></select>
 					</div>
   				</div>
 
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Theme:</label>
 					<div class="col-sm-9">
-						<select class="theme_name form-control" onchange="Reader.Settings.onThemeChanged(this)">
+						<select class="theme_name form-control" onchange="Reader.onThemeChanged(this)">
 							<option value="default">Default</option>
 						 	<option value="light">Light</option>
 						 	<option value="gray">Gray</option>
@@ -140,7 +142,7 @@
 						<div class="input-group">
 							<input type="numeric" disabled="disabled" class="form-control lastread_input">
 							<span class="input-group-btn">
-								<button class="btn btn-danger" type="button" onclick="Reader.Page.clearLastRead()">Reset</button>
+								<button class="btn btn-danger" type="button" onclick="Reader.clearLastRead()">Reset</button>
 							</span>
 						</div>
 					</div>
@@ -149,9 +151,9 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label"></label>
 					<div class="col-sm-9">
-						<button class="btn btn-default" type="button" onclick="Reader.Page.openLastRead()">Open last read</button>
+						<button class="btn btn-default" type="button" onclick="Reader.openLastRead()">Open last read</button>
 						<button class="btn btn-primary" type="button" onclick="Reader.markAsRead()">Mark read</button>
-						<button class="btn btn-warning" type="button" onclick="Reader.Page.resetLocations()">Reset locations</button>
+						<button class="btn btn-warning" type="button" onclick="Reader.resetLocations()">Reset locations</button>
 					</div>
 				</div>
 
@@ -241,7 +243,7 @@
 	<div class="toolbar">
 
 		<div class="prev_location_btn"
-			onclick="Reader.Page.openPrevious(this)" style="display : none">
+			onclick="Reader.openPrevious(this)" style="display : none">
 			<div class="glyphicon glyphicon-chevron-left" aria-hidden="true"></div>
 		</div>
 

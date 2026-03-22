@@ -1,6 +1,8 @@
+// @ts-check
+
 'use strict';
 
-/* global localforage, EpubeApp, App, Cookie, $ */
+/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $ */
 
 const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_FONT_FAMILY = "Arial";
@@ -10,34 +12,30 @@ const MIN_LENGTH_TO_JUSTIFY = 32; /* characters */
 const LOCATION_DIVISOR = 10;
 const PAGE_RESET_PROGRESS = -1;
 
-const CACHE_PREFIX = 'epube';
-const CACHE_NAME = CACHE_PREFIX + '-v3';
+/* exported ReaderClass */
+class ReaderClass extends AppCommon {
+	csrf_token = "";
 
-Promise.allSettled = Promise.allSettled || ((promises) => Promise.all(
-	promises.map((p) => p
-		.then((value) => ({
-			status: "fulfilled",
-			value
-		}))
-		.catch((reason) => ({
-			status: "rejected",
-			reason
-		}))
-	)
-));
+	last_stored_cfi = "";
 
-const Reader = {
-	csrf_token: "",
-	last_stored_cfi: "",
-	startup_finished: false,
-	open_last_read_when_displayed: true,
-	hyphenate: {},
-	init: function() {
+	startup_finished = false;
+
+	open_last_read_when_displayed = true;
+
+	hyphenate = {};
+
+	_prevent_lastread_timeout;
+
+	_prevent_lastread;
+
+	book;
+
+	init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
 		console.log('setting prefilter for token', this.csrf_token);
 
-		$.ajaxPrefilter(function(options, originalOptions/*, jqXHR*/) {
+		$.ajaxPrefilter((options, originalOptions/*, jqXHR*/) => {
 
 			if (originalOptions.type !== 'post' || options.type !== 'post') {
 				return;
@@ -46,76 +44,84 @@ const Reader = {
 			const datatype = typeof originalOptions.data;
 
 			if (datatype == 'object')
-				options.data = $.param($.extend(originalOptions.data, {"csrf_token": Reader.csrf_token}));
+				options.data = $.param($.extend(originalOptions.data, {"csrf_token": this.csrf_token}));
 			else if (datatype == 'string')
-				options.data = originalOptions.data + "&csrf_token=" + encodeURIComponent(Reader.srf_token);
+				options.data = originalOptions.data + "&csrf_token=" + encodeURIComponent(this.csrf_token);
 
 			console.log('>>>', options);
 		});
 
-		$(document).on("keyup", function(e) {
-			Reader.hotkeyHandler(e);
+		$(document).on("keyup", (e) => {
+			this.hotkeyHandler(e);
 		});
 
-		$("#left").on("mouseup", function() {
-			Reader.Page.prev();
+		$("#left").on("mouseup", () => {
+			this.prevPage();
 		});
 
-		$("#right").on("mouseup", function() {
-			Reader.Page.next();
+		$("#right").on("mouseup", () => {
+			this.nextPage();
 		});
 
-		Reader.Loader.init();
-	},
+		this.loader = new ReaderLoader();
+
+		this.loader.init((load_failed) => {
+			if (!load_failed)
+				this.initSecondStage();
+			else
+				this.applyTheme(); // fade in, etc
+		});
+	}
+
 	// another method, maybe use this: window.matchMedia("(pointer: coarse)").matches
 	// https://stackoverflow.com/questions/4817029/whats-an-optimal-or-efficient-way-to-detect-a-touch-screen-device-using-javas
-	isTouchDevice: function() {
-		return (('ontouchstart' in window) ||
-			(navigator.maxTouchPoints > 0) ||
-			(navigator.msMaxTouchPoints > 0));
-	},
-	onOfflineModeChanged: function(offline) {
+	isTouchDevice() {
+		return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+	}
+
+	onOfflineModeChanged(offline) {
 		console.log('onOfflineModeChanged', offline);
 
-		if (!offline && window.book) {
-			const book = window.book;
+		if (!offline && this.book) {
+			const book = this.book;
 
 			console.log("we're online, storing lastread");
 
 			const currentCfi = book.rendition.currentLocation().start.cfi;
-			const currentPage = parseInt(book.locations.percentageFromCfi(currentCfi) * 100);
+			const currentPage = Math.round(book.locations.percentageFromCfi(currentCfi) * 100); // TODO wtf
 
-			$.post("backend.php", { op: "storelastread", id: $.urlParam("id"), page: currentPage,
+			$.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPage,
 				cfi: currentCfi, timestamp: new Date().getTime() }, function() {
 					//
 				})
 				.fail(function(e) {
 					if (e && e.status == 401) {
-						window.location = "index.php";
+						window.location.href = "index.php";
 					}
 				});
 		}
-	},
-	initSecondStage: async function() {
+	}
+
+	async initSecondStage() {
 
 		if (typeof EpubeApp != "undefined") {
 			EpubeApp.setPage("PAGE_READER");
 		} else {
-			$(window).on('online', function() {
-				Reader.onOfflineModeChanged(false);
+			$(window).on('online', () => {
+				this.onOfflineModeChanged(false);
 			});
 
-			$(window).on('offline', function() {
-				Reader.onOfflineModeChanged(true);
+			$(window).on('offline', () => {
+				this.onOfflineModeChanged(true);
 			});
 		}
 
-		Reader.applyTheme();
+		this.applyTheme();
 
-		const bookinfo = await localforage.getItem(Reader.cacheId());
+		const bookinfo = await localforage.getItem(this.cacheId());
 
 		if (!bookinfo) {
-			const bookId = $.urlParam("b");
+			const bookId = this.urlParam("b");
 
 			console.log('requesting bookinfo for book', bookId)
 
@@ -126,10 +132,10 @@ const Reader = {
 					const cover = await fetch("backend.php?op=cover&id=" + bookId);
 
 					if (cover.ok)
-						await localforage.setItem(Reader.cacheId('cover'), cover.blob());
+						await localforage.setItem(this.cacheId('cover'), cover.blob());
 				}
 
-				await localforage.setItem(Reader.cacheId(), resp);
+				await localforage.setItem(this.cacheId(), resp);
 
 				console.log('bookinfo saved');
 
@@ -141,20 +147,20 @@ const Reader = {
 
 		console.log('trying to load book...');
 
-		let book_data = await localforage.getItem(Reader.cacheId("book"));
+		let book_data = await localforage.getItem(this.cacheId("book"));
 
 		if (!book_data) {
 			console.log("local data not found, loading from network...");
 
 			$(".loading-message").html("Downloading book…");
 
-			const book_resp = await fetch("backend.php?op=download&id=" + $.urlParam("id"));
+			const book_resp = await fetch("backend.php?op=download&id=" + this.urlParam("id"));
 
 			if (book_resp.ok) {
 				book_data = await book_resp.blob();
 
 				if (book_data) {
-					await localforage.setItem(Reader.cacheId('book'), book_data);
+					await localforage.setItem(this.cacheId('book'), book_data);
 					console.log('saved local data for book');
 				} else {
 					$(".loading-message").html("Unable to get book blob data.");
@@ -168,10 +174,11 @@ const Reader = {
 		}
 
 		const fileReader = new FileReader();
+		const _reader = this;
 
 		fileReader.onload = function() {
 			try {
-				Reader.openBookData(this.result);
+				_reader.openBookData(this.result);
 			} catch (e) {
 				console.error(e);
 				$(".loading-message").html("Unable to load book blob: " + e);
@@ -184,11 +191,13 @@ const Reader = {
 		};
 
 		fileReader.readAsArrayBuffer(book_data);
-	},
-	openBookData: async function(book_data) {
-		/* global ePub */
+	}
+
+	async openBookData(book_data) {
+		// @ts-ignore
 		const book = ePub();
-		window.book = book;
+
+		this.book = book;
 
 		try {
 			await book.open(book_data);
@@ -202,8 +211,8 @@ const Reader = {
 
 		console.log('book is ready');
 
-		await Reader.showBookInfo(book);
-		await Reader.loadLocations(book);
+		await this.showBookInfo(book);
+		await this.loadLocations(book);
 
 		const rendition = book.renderTo("reader", {
 			width: '100%',
@@ -212,37 +221,38 @@ const Reader = {
 			minSpreadWidth: 961
 		});
 
-		$(".location").on('click', async function() {
+		$(".location").on('click', async () => {
 			const current = Math.floor(rendition.currentLocation().start.location / LOCATION_DIVISOR);
 			const total = Math.floor(book.locations.length() / LOCATION_DIVISOR);
 
-			const page = prompt("Jump to location [1-" + total + "]", current);
+			const page = prompt("Jump to location [1-" + total + "]", String(current));
 
 			if (page)
-				await rendition.display(book.locations._locations[page * LOCATION_DIVISOR]);
+				await rendition.display(book.locations._locations[parseInt(page) * LOCATION_DIVISOR]);
 		});
 
 		const enable_hyphens = await localforage.getItem("epube.enable-hyphens");
 
 		if (enable_hyphens) {
 			/* global hyphenationPatternsEnUs, hyphenationPatternsRu, createHyphenator */
-			Reader.hyphenate.en = createHyphenator(hyphenationPatternsEnUs, { html: true });
-			Reader.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
+			this.hyphenate.en = createHyphenator(hyphenationPatternsEnUs, { html: true });
+			this.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
 		}
 
-		Reader.initRenditionHooks(book, rendition);
-		Reader.initModals();
-		Reader.initToc(book);
+		this.initRenditionHooks(book, rendition);
+		this.initModals();
+		this.initToc(book);
 
 		// open first page at startup, lastread will open when it is rendered
-		Reader.Page.blockLastReadUpdate();
+		this.blockLastReadUpdate();
 		await rendition.display();
 
 		console.log('startup finished');
-		Reader.startup_finished = true;
-	},
-	showBookInfo: async function(book) {
-		const bookinfo = await localforage.getItem(Reader.cacheId());
+		this.startup_finished = true;
+	}
+
+	async showBookInfo(book) {
+		const bookinfo = await localforage.getItem(this.cacheId());
 
 		let title;
 		let author;
@@ -267,9 +277,10 @@ const Reader = {
 			EpubeApp.setTitle(title);
 			EpubeApp.showActionBar(false);
 		}
-	},
-	loadLocations: async function(book) {
-		let locations = await localforage.getItem(Reader.cacheId("locations"));
+	}
+
+	async loadLocations(book) {
+		let locations = await localforage.getItem(this.cacheId("locations"));
 
 		// legacy format is array of objects {cfi: ..., page: ...}
 		if (locations && typeof locations[0] == "string") {
@@ -282,12 +293,12 @@ const Reader = {
 			}
 		}
 
-		if (App.isOnline()) {
+		if (this.isOnline()) {
 			console.log("downloading locations...");
 
 			$(".loading-message").html("Downloading locations…");
 
-			const resp = await fetch("backend.php?op=getpagination&id=" + $.urlParam("id"));
+			const resp = await fetch("backend.php?op=getpagination&id=" + this.urlParam("id"));
 
 			if (resp.ok) {
 				console.log("got locations from server");
@@ -302,7 +313,7 @@ const Reader = {
 				if (locations && typeof locations[0] == "string") {
 					console.log('saving locations locally...');
 
-					await localforage.setItem(Reader.cacheId("locations"), locations);
+					await localforage.setItem(this.cacheId("locations"), locations);
 
 					try {
 						book.locations.load(locations);
@@ -325,22 +336,23 @@ const Reader = {
 
 			// what if there's only one section or something and queue is already zero
 			if (generate_queue_max > 0) {
-				const queue_pct = parseInt((1 - queue.length() / generate_queue_max) * 100);
+				const queue_pct = Math.round((1 - queue.length() / generate_queue_max) * 100); // TODO un-wtf
 
 				$(".loading-message").html(`Preparing locations (${queue_pct}%)…`);
 			}
 		});
 
-		$.post("backend.php", { op: "storepagination", id: $.urlParam("id"),
+		$.post("backend.php", { op: "storepagination", id: this.urlParam("id"),
 			payload: JSON.stringify(locations), total: 100});
 
-		await localforage.setItem(Reader.cacheId("locations"), locations);
-	},
-	initRenditionHooks: function(book, rendition) {
+		await localforage.setItem(this.cacheId("locations"), locations);
+	}
+
+	initRenditionHooks(book, rendition) {
 		console.log('initRenditionHooks');
 
-		book.spine.hooks.content.register(function(doc/*, section */) {
-			Reader.cleanupEmbeddedStyles(doc);
+		book.spine.hooks.content.register((doc/*, section */) => {
+			this.cleanupEmbeddedStyles(doc);
 		});
 
 		rendition.hooks.content.register(async (contents) => {
@@ -348,28 +360,28 @@ const Reader = {
 			contents.on("linkClicked", (href) => {
 				console.log('linkClicked', href);
 
-				Reader.Page.blockLastReadUpdate();
+				this.blockLastReadUpdate();
 
 				if (href.indexOf("://") == -1) {
 					$(".prev_location_btn")
 						.attr("data-location-cfi", rendition.currentLocation().start.cfi)
 						.show();
 
-					window.setTimeout(function() {
-						Reader.showUI(true);
-					}, 50);
+					window.requestAnimationFrame(() => {
+						this.showUI(true);
+					});
 				}
 			});
 
 			contents.on("selected", async (cfiRange) => {
-				if (App.isOnline()) {
+				if (this.isOnline()) {
 					const range = await book.getRange(cfiRange);
 					const selection = range.endContainer.data.substring(range.startOffset, range.endOffset);
 
 					console.log('selected', cfiRange, selection);
 
 					if (selection.match(/^[\w­]+$/)) {
-						Reader.lookupWord(selection, () => {
+						this.lookupWord(selection, () => {
 							if (typeof EpubeApp != "undefined")
 								EpubeApp.showActionBar(false);
 
@@ -387,11 +399,11 @@ const Reader = {
 
 			$(contents.document.head)
 				.append($("<style type='text/css'>")
-					.text(Reader.generateFontsCss(base_url)));
+					.text(this.generateFontsCss(base_url)));
 
 			$(contents.document.head)
 				.append($("<style type='text/css'>")
-					.text(Reader.Loader._res_data[base_url + 'dist/reader_iframe.min.css']));
+					.text(this.loader._res_data[base_url + 'dist/reader_iframe.min.css']));
 
 			const theme = await localforage.getItem("epube.theme") || 'default';
 
@@ -401,7 +413,7 @@ const Reader = {
 
 			console.log('contents', contents);
 
-			$(contents.window).on("click tap", function(evt) {
+			$(contents.window).on("click tap", (evt) => {
 				if (evt.button == 0) {
 					if ($(".modal").is(":visible"))
 						return;
@@ -409,16 +421,16 @@ const Reader = {
 					if (typeof EpubeApp != "undefined")
 						EpubeApp.toggleActionBar();
 					else
-						Reader.showUI(true);
+						this.showUI(true);
 				}
 			});
 
-			$(contents.window).on("wheel", async function(evt) {
+			$(contents.window).on("wheel", async (evt) => {
 				if (await localforage.getItem("epube.enable-wheel")) {
 					if (evt.originalEvent.deltaY > 0) {
-						Reader.Page.next();
+						this.nextPage();
 					} else if (evt.originalEvent.deltaY < 0) {
-						Reader.Page.prev();
+						this.prevPage();
 					}
 				}
 			});
@@ -429,45 +441,46 @@ const Reader = {
 					$(window).on("swipeleft", function() {
 						console.log('swipe left');
 
-						Reader.Page.next();
+						this.nextPage();
 					});
 
 					$(window).on("swiperight", function() {
 						console.log('swipe right');
 
-						Reader.Page.prev();
+						this.prevPage();
 					});
 			} */
 
 		});
 
 		rendition.on("keyup", (e) => {
-			Reader.hotkeyHandler(e);
+			this.hotkeyHandler(e);
 		});
 
-		rendition.on('resized',  function(/*chapter*/) {
+		rendition.on('resized',  (/*chapter*/) => {
 			console.log('rendition resized');
 
-			Reader.Page.blockLastReadUpdate();
-			Reader.open_last_read_when_displayed = true;
+			this.blockLastReadUpdate();
+			this.open_last_read_when_displayed = true;
 		});
 
-		rendition.on('rendered', async function(section) {
+		rendition.on('rendered', async (section) => {
 			console.log('rendition rendered section', section);
 
+			// @ts-ignore
 			$(".chapter").html($("<span>").addClass("glyphicon glyphicon-th-list"));
 
-			Reader.applyTheme();
-			Reader.resizeSideColumns();
+			this.applyTheme();
+			this.resizeSideColumns();
 
 			try {
 				const location = rendition.currentLocation();
 
 				if (location.start) {
 					const cur_href = book.canonical(location.start.href);
-					let toc_entry = false;
+					let toc_entry = {};
 
-					$.each(Reader.flattenToc(book), function(i, r) {
+					$.each(this.flattenToc(book), function(i, r) {
 
 						if (book.spine.get(r.href).canonical == cur_href) {
 							toc_entry = r;
@@ -478,17 +491,17 @@ const Reader = {
 					if (toc_entry && toc_entry.label)
 						$(".chapter").append("&nbsp;" + toc_entry.label.trim() + " | ");
 
-					Reader.generateTocBar(book, Reader.flattenToc(book));
+					this.generateTocBar(book, this.flattenToc(book));
 				}
 
 			} catch (e) {
 				console.warn(e);
 			}
 
-			if (Reader.open_last_read_when_displayed) {
-				Reader.open_last_read_when_displayed = false;
+			if (this.open_last_read_when_displayed) {
+				this.open_last_read_when_displayed = false;
 
-				await Reader.Page.openLastRead();
+				await this.openLastRead();
 			}
 		});
 
@@ -497,12 +510,13 @@ const Reader = {
 			console.log('rendition displayed');
 		});
 
-		rendition.on('relocated', (location) => Reader.Page.onRelocated(book, location));
-	},
-	initModals: function() {
-		$('#settings-modal').on('shown.bs.modal', async function() {
+		rendition.on('relocated', (location) => this.onRelocated(book, location));
+	}
 
-			const last_read = await localforage.getItem(Reader.cacheId("lastread"));
+	initModals() {
+		$('#settings-modal').on('shown.bs.modal', async () => {
+
+			const last_read = await localforage.getItem(this.cacheId("lastread"));
 
 			if (last_read && last_read.cfi) {
 				$(".lastread_input")
@@ -511,7 +525,7 @@ const Reader = {
 			}
 
 			if (navigator.onLine)
-				$.post("backend.php", { op: "getlastread", id: $.urlParam("id") }, (data) => {
+				$.post("backend.php", { op: "getlastread", id: this.urlParam("id") }, (data) => {
 					$(".lastread_input")
 						.val(data.page + '%')
 						.attr('title', `[remote] ${data.cfi}`);
@@ -551,7 +565,7 @@ const Reader = {
 
 			$(".last-mod-timestamp").html(`${version}
 				&mdash; ${parseInt(stamp) ? new Date(stamp*1000).toLocaleString("en-GB") : "Unknown"}
-				(${App.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
+				(${this.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
 				`);
 
 			$(".font_family").val(await localforage.getItem("epube.fontFamily") || DEFAULT_FONT_FAMILY);
@@ -612,8 +626,11 @@ const Reader = {
 					$(".dict_result").text("Error while retrieving data.");
 				})
 		});
-	},
-	initToc: function(book) {
+	}
+
+	initToc(book) {
+		const _reader = this;
+
 		function toc_loc_msg(href) {
 			try {
 				const cfiBase = book.spine.get(href).cfiBase;
@@ -622,7 +639,7 @@ const Reader = {
 					return k.indexOf(cfiBase) != -1
 				});
 
-				return parseInt(window.book.locations.locationFromCfi(loc) / LOCATION_DIVISOR);
+				return Math.round(_reader.book.locations.locationFromCfi(loc) / LOCATION_DIVISOR);
 
 			} catch (e) {
 				console.warn(e);
@@ -697,9 +714,10 @@ const Reader = {
 					const a = $("<a>")
 						.attr('href', '#')
 						.attr('title', row.url)
-						.html("Section " + (i+1))
+						// @ts-ignore
+						.html(`Section ${i+1}`)
 						.attr('data-href', row.href)
-						.click(function() {
+						.on('click', () => {
 							book.rendition.display(a.attr('data-href'));
 						});
 
@@ -709,10 +727,12 @@ const Reader = {
 			}
 
 		});
-	},
+	}
+
 	/* embedded styles may conflict with our font sizes, etc */
-	cleanupEmbeddedStyles: function(doc) {
+	cleanupEmbeddedStyles(doc) {
 		$(doc).find("p")
+				// @ts-ignore
 				.filter((i, e) => (($(e).text().length >= MIN_LENGTH_TO_JUSTIFY) ? e : null))
 					.css("text-align", "justify");
 
@@ -743,43 +763,44 @@ const Reader = {
 			.css("background", "")
 			.css("background-color", "");
 
-		if (typeof Reader.hyphenate.en != "undefined") {
-			$(doc).find('p, div').each((i,p) => {
-				p = $(p);
+		if (typeof this.hyphenate.en != "undefined") {
+			$(doc).find('p, div').each((i, elem) => {
+				const p = $(elem);
 
-				p.html(Reader.hyphenate.en(p.html()));
-				p.html(Reader.hyphenate.ru(p.html()));
+				p.html(this.hyphenate.en(p.html()));
+				p.html(this.hyphenate.ru(p.html()));
 			});
 		}
-	},
-	generateFontsCss: function(base_url) {
+	}
+
+	generateFontsCss(base_url) {
 		return `
 			/** Calibri */
 
 			@font-face {
 				font-family: 'Calibri';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/calibriz.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/calibriz.ttf']});
 				font-style: italic;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Calibri';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/calibrib.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/calibrib.ttf']});
 				font-style: normal;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Calibri';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/calibrii.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/calibrii.ttf']});
 				font-style: italic;
 				font-weight : 400;
 			}
 
 			@font-face {
 				font-family: 'Calibri';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/calibri.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/calibri.ttf']});
 				font-style: normal;
 				font-weight : 400;
 			}
@@ -788,28 +809,28 @@ const Reader = {
 
 			@font-face {
 				font-family: 'Cambria';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/cambriab.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/cambriab.ttf']});
 				font-style: normal;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Cambria';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/cambriaz.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/cambriaz.ttf']});
 				font-style: italic;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Cambria';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/cambriai.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/cambriai.ttf']});
 				font-style: italic;
 				font-weight : 400;
 			}
 
 			@font-face {
 				font-family: 'Cambria';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/cambria.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/cambria.ttf']});
 				font-style: normal;
 				font-weight : 400;
 			}
@@ -818,19 +839,19 @@ const Reader = {
 
 			@font-face {
 				font-family: Caecilia;
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/caecilia.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/caecilia.ttf']});
 				font-weight : normal;
 			}
 
 			@font-face {
 				font-family: Caecilia;
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/caeciliab.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/caeciliab.ttf']});
 				font-weight : bold;
 			}
 
 			@font-face {
 				font-family: Caecilia;
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/caeciliai.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/caeciliai.ttf']});
 				font-style : italic;
 			}
 
@@ -838,28 +859,28 @@ const Reader = {
 
 			@font-face {
 				font-family: 'Palatino';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/palab.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/palab.ttf']});
 				font-style: normal;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Palatino';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/palabi.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/palabi.ttf']});
 				font-style: italic;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Palatino';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/palai.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/palai.ttf']});
 				font-style: italic;
 				font-weight : 400;
 			}
 
 			@font-face {
 				font-family: 'Palatino';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/pala.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/pala.ttf']});
 				font-style: normal;
 				font-weight : 400;
 			}
@@ -868,28 +889,28 @@ const Reader = {
 
 			@font-face {
 				font-family: 'Consolas';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/consolab.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/consolab.ttf']});
 				font-style: normal;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Consolas';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/consolaz.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/consolaz.ttf']});
 				font-style: italic;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'Consolas';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/consolai.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/consolai.ttf']});
 				font-style: italic;
 				font-weight : 400;
 			}
 
 			@font-face {
 				font-family: 'Consolas';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/consola.ttf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/consola.ttf']});
 				font-style: normal;
 				font-weight : 400;
 			}
@@ -898,68 +919,71 @@ const Reader = {
 
 			@font-face {
 				font-family: 'IBM Plex Mono';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/IBMPlexMono-Bold.otf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/IBMPlexMono-Bold.otf']});
 				font-style: normal;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'IBM Plex Mono';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/IBMPlexMono-BoldItalic.otf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/IBMPlexMono-BoldItalic.otf']});
 				font-style: italic;
 				font-weight : 700;
 			}
 
 			@font-face {
 				font-family: 'IBM Plex Mono';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/IBMPlexMono-TextItalic.otf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/IBMPlexMono-TextItalic.otf']});
 				font-style: italic;
 				font-weight : 400;
 			}
 
 			@font-face {
 				font-family: 'IBM Plex Mono';
-				src: url(${Reader.Loader._res_data[base_url + 'lib/fonts/IBMPlexMono-Text.otf']});
+				src: url(${this.loader._res_data[base_url + 'lib/fonts/IBMPlexMono-Text.otf']});
 				font-style: normal;
 				font-weight : 400;
 			}
 			`;
-	},
-	flattenTocSubItems: function(entry, nest) {
+	}
+
+	flattenTocSubItems(entry, nest) {
 		let rv = [];
 
 		if (nest == 3) return false;
 
 		if (entry.subitems) {
-			$.each(entry.subitems, function (i, r) {
+			$.each(entry.subitems, (i, r) => {
 				r._nest = nest;
 
 				rv.push(r);
-				rv = rv.concat(Reader.flattenTocSubItems(r, nest+1));
+				rv = rv.concat(this.flattenTocSubItems(r, nest+1));
 			});
 		}
 
 		return rv;
-	},
-	flattenToc: function(book) {
+	}
+
+	flattenToc(book) {
 		if (this._flattened_toc) {
 			return this._flattened_toc;
 		} else {
 			let rv = [];
 
-			$.each(book.navigation.toc, function(i, r) {
+			$.each(book.navigation.toc, (i, r) => {
 				r._nest = 0;
 
 				rv.push(r);
-				rv = rv.concat(Reader.flattenTocSubItems(r, 1));
+				rv = rv.concat(this.flattenTocSubItems(r, 1));
 			});
 
 			this._flattened_toc = rv;
 
 			return rv;
 		}
-	},
-	generateTocBar: function(book, toc) {
+	}
+
+	generateTocBar(book, toc) {
 		$(".spacer")
 			.html("");
 
@@ -990,15 +1014,17 @@ const Reader = {
 
 		$(".spacer").append($("<div class='toc-bar-entry current-position'>"));
 
-		Reader.updateTocBarPosition(book, book.rendition.currentLocation())
-	},
-	updateTocBarPosition: function(book, location) {
+		this.updateTocBarPosition(book, book.rendition.currentLocation())
+	}
+
+	updateTocBarPosition(book, location) {
 		const cur_pct = Math.round(location.start.location / book.locations.length() * 100);
 
 		$(".toc-bar-entry.current-position")
 				.css('left', cur_pct + '%');
-	},
-	applyTheme: async function() {
+	}
+
+	async applyTheme() {
 		let fontSize = await localforage.getItem("epube.fontSize");
 		let fontFamily = await localforage.getItem("epube.fontFamily");
 		let lineHeight = await localforage.getItem("epube.lineHeight");
@@ -1010,8 +1036,8 @@ const Reader = {
 		console.log('style', fontFamily, fontSize, lineHeight);
 		console.log('applying default theme styles...');
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.themes.default({
+		if (this.book && this.book.rendition)
+			this.book.rendition.themes.default({
 				html: {
 					'font-size': fontSize,
 					'font-family': "'" + fontFamily + "'",
@@ -1063,8 +1089,8 @@ const Reader = {
 			}, 250);
 		}
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.getContents().forEach((rendition) => {
+		if (this.book && this.book.rendition)
+			this.book.rendition.getContents().forEach((rendition) => {
 				console.log(`applying styles and theme ${theme} to `, rendition);
 
 				rendition.css("font-size", fontSize);
@@ -1076,8 +1102,9 @@ const Reader = {
 					.attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
 					.addClass("theme-" + theme);
 			});
-	},
-	hotkeyHandler: function(e) {
+	}
+
+	hotkeyHandler(e) {
 		try {
 			//console.log('K3:' + e.which, e);
 
@@ -1087,94 +1114,101 @@ const Reader = {
 			// right or space or pagedown
 			if (e.which == 39 || e.which == 32 || e.which == 34) {
 				e.preventDefault();
-				Reader.Page.next();
+				this.nextPage();
 			}
 
 			// left or pageup
 			if (e.which == 37 || e.which == 33) {
 				e.preventDefault();
-				Reader.Page.prev();
+				this.prevPage();
 			}
 
 			// esc
 			if (e.which == 27) {
 				e.preventDefault();
-				Reader.showUI(true);
+				this.showUI(true);
 			}
 		} catch (e) {
 			console.warn(e);
 		}
-	},
-	resizeSideColumns: function() {
+	}
+
+	resizeSideColumns() {
 		let width = $("#reader").position().left;
 
-		if (window.book && window.book.rendition)
-			window.book.rendition.getContents().forEach((rendition) => {
+		if (this.book && this.book.rendition)
+			this.book.rendition.getContents().forEach((rendition) => {
 				width += parseInt(rendition.window.getComputedStyle(rendition.document.querySelector('body')).getPropertyValue('padding-left'));
 			});
 
 		console.log(`resizing side columns to ${width} px`);
 
 		$("#left, #right").width(width);
-	},
-	markAsRead: async function() {
+	}
+
+	async markAsRead() {
 		if (confirm("Mark book as read?")) {
 			$("#settings-modal").modal('hide');
 
 			const total = 100;
-			const lastCfi = window.book.locations.cfiFromPercentage(1);
+			const lastCfi = this.book.locations.cfiFromPercentage(1);
 			const lastread_timestamp = new Date().getTime();
 
-			if (App.isOnline()) {
-				const data = await $.post("backend.php", { op: "storelastread", page: total, cfi: lastCfi, id: $.urlParam("id"), timestamp: lastread_timestamp });
+			if (this.isOnline()) {
+				const data = await $.post("backend.php", { op: "storelastread", page: total, cfi: lastCfi, id: this.urlParam("id"), timestamp: lastread_timestamp });
 				$(".lastread_input").val(data.page + '%');
 			}
 
-			await localforage.setItem(Reader.cacheId("lastread"),
+			await localforage.setItem(this.cacheId("lastread"),
 				{cfi: lastCfi, page: total, total: total, timestamp: lastread_timestamp});
 
-			await Reader.Page.openLastRead();
+			await this.openLastRead();
 		}
-	},
-	close: async function() {
-		const location = window.book.rendition.currentLocation();
+	}
+
+	async close() {
+		const location = this.book.rendition.currentLocation();
 
 		const currentCfi = location.start.cfi;
-		const currentPage = parseInt(window.book.locations.percentageFromCfi(currentCfi) * 100);
+		const currentPage = Math.round(this.book.locations.percentageFromCfi(currentCfi) * 100);
 		const totalPages = 100;
 		const lastread_timestamp = new Date().getTime();
 
-		await localforage.setItem(Reader.cacheId("lastread"),
+		await localforage.setItem(this.cacheId("lastread"),
 			{cfi: currentCfi, page: currentPage, total: totalPages, timestamp: lastread_timestamp});
 
-		if (App.isOnline()) {
-			$.post("backend.php", { op: "storelastread", id: $.urlParam("id"), page: currentPage,
-				cfi: currentCfi, timestamp: lastread_timestamp }, function() {
-				window.location = $.urlParam("rt") ? "index.php?mode=" + $.urlParam("rt") : "index.php";
+		if (this.isOnline()) {
+			$.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPage,
+				cfi: currentCfi, timestamp: lastread_timestamp }, () => {
+				window.location.href = this.urlParam("rt") ? "index.php?mode=" + this.urlParam("rt") : "index.php";
 			})
-				.fail(function() {
-					window.location = "index.php";
+				.fail(() => {
+					window.location.href = "index.php";
 				});
 		} else {
-			window.location = "index.php";
+			window.location.href = "index.php";
 		}
-	},
-	cacheId: function(suffix) {
-		return "epube-book." + $.urlParam("b") + (suffix ? "." + suffix : "");
-	},
-	showUI: function(show) {
+	}
+
+	cacheId(suffix) {
+		return "epube-book." + this.urlParam("b") + (suffix ? "." + suffix : "");
+	}
+
+	showUI(show) {
 		if (show)
 			$(".header,.footer").fadeIn();
 		else
 			$(".header,.footer").fadeOut();
-	},
-	toggleUI: function() {
+	}
+
+	toggleUI() {
 		if ($(".header").is(":visible"))
 			$(".header,.footer").fadeOut();
 		else
 			$(".header,.footer").fadeIn();
-	},
-	lookupWord: async function(word, callback) {
+	}
+
+	async lookupWord(word, callback) {
 		word = word.replace(/­/g, "");
 
 		console.log('lookupWord', word);
@@ -1198,8 +1232,9 @@ const Reader = {
 
 			$(".dict_result").html(`Network error while looking up word: ${e.responseText}.`);
 		}
-	},
-	search: function() {
+	}
+
+	search() {
 		const query = $(".search_input").val();
 		const list = $(".search_results");
 
@@ -1210,359 +1245,359 @@ const Reader = {
 
 			/* eslint-disable prefer-spread */
 			Promise.all(
-				window.book.spine.spineItems.map(
-					(item) => item.load(window.book.load.bind(window.book))
+				this.book.spine.spineItems.map(
+					(item) => item.load(this.book.load.bind(this.book))
 						.then(item.find.bind(item, query))
 						.finally(item.unload.bind(item)))
 			)
 				.then((results) => Promise.resolve([].concat.apply([], results)))
-				.then(function(results) {
+				.then((results) => {
 					list.html("");
 
-					$.each(results, function (i, row) {
+					$.each(results, (i, row) => {
 						const a = $("<a>")
 							.attr('href', '#')
-							.html("<b class='pull-right'>" + window.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
+							.html("<b class='pull-right'>" + this.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
 							.attr('data-cfi', row.cfi)
 							.attr('data-id', row.id)
-							.click(function() {
-								window.book.rendition.display(a.attr('data-cfi'));
+							.on('click', () => {
+								this.book.rendition.display(a.attr('data-cfi'));
 							});
 
 						list.append($("<li>").append(a));
 					});
 				});
 		}
-	},
-	Loader: {
-		_res_data: [],
-		init: async function() {
-			if (typeof EpubeApp != "undefined") {
-				$("body").addClass("epube-app");
-			}
+	}
 
-			// we need to manually provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
+	nextPage() {
+			this.book.rendition.next();
 
-			const promises = [];
-			let load_failed = false;
+			if (typeof EpubeApp != "undefined")
+				EpubeApp.showActionBar(false);
+			else
+				localforage.getItem("epube.keep-ui-visible").then((keep) => {
+					if (!keep) this.showUI(false);
+				});
+	}
 
-			const cache = await caches.open(CACHE_NAME);
-			const cache_keys = await cache.keys();
+	prevPage() {
+		this.book.rendition.prev();
 
-			cache_keys.forEach((req) => {
-				if (!req.url.match('backend\.php')) {
-					console.log('[loader] loading resource', req.url);
-					const promise = fetch(req.url).then(async (resp) => {
-						if (resp.ok) {
-							const url = new URL(resp.url);
-							url.searchParams.delete("ts");
-
-							if (resp.url.match('\\.ttf|\\.otf')) {
-								const blob = await resp.blob();
-								console.log('[loader] storing blob', url.href);
-
-								Reader.Loader._res_data[url.toString()] = URL.createObjectURL(blob);
-							} else {
-								const text = await resp.text();
-								console.log('[loader] storing text', url.href);
-
-								Reader.Loader._res_data[url.toString()] = text;
-							}
-						} else {
-							console.warn('[loader] failed for resource', req.url, resp);
-
-							$(".loading-message").html(`Unable to load resource.<br/><small>${req.url}</small>`);
-
-							load_failed = true;
-						}
-					});
-
-					promises.push(promise);
-				}
+		if (typeof EpubeApp != "undefined")
+			EpubeApp.showActionBar(false);
+		else
+			localforage.getItem("epube.keep-ui-visible").then((keep) => {
+				if (!keep) this.showUI(false);
 			});
+	}
 
-			await Promise.allSettled(promises);
+	async openPrevious(elem) {
+		const cfi = $(elem).attr("data-location-cfi");
 
-			console.log('[loader] resource load complete, failed: ', load_failed);
+		if (cfi)
+			await this.book.rendition.display(cfi);
 
-			if (!load_failed)
-				Reader.initSecondStage();
-			else
-				Reader.applyTheme(); // fade in, etc
+		$(elem).fadeOut();
+	}
 
-		},
-	},
-	Page: {
-		_prevent_lastread_timeout: false,
-		_prevent_lastread: false,
-		next: function() {
-			window.book.rendition.next();
+	blockLastReadUpdate() {
+		console.log('blocking last read updates...');
 
-			if (typeof EpubeApp != "undefined")
-				EpubeApp.showActionBar(false);
-			else
-				localforage.getItem("epube.keep-ui-visible").then(function(keep) {
-					if (!keep) Reader.showUI(false);
-				});
-		},
-		prev: function() {
-			window.book.rendition.prev();
+		if (this._prevent_lastread_timeout)
+			window.clearTimeout(this._prevent_lastread_timeout);
 
-			if (typeof EpubeApp != "undefined")
-				EpubeApp.showActionBar(false);
-			else
-				localforage.getItem("epube.keep-ui-visible").then(function(keep) {
-					if (!keep) Reader.showUI(false);
-				});
-		},
-		openPrevious: async function(elem) {
-			const cfi = $(elem).attr("data-location-cfi");
+		this._prevent_lastread_timeout = window.setTimeout(() => {
+			this._prevent_lastread = false;
+			this._prevent_lastread_timeout = false;
+			console.log('unblocked last read updates');
+		}, 1000);
 
-			if (cfi)
-				await window.book.rendition.display(cfi);
+		this._prevent_lastread = true;
+	}
 
-			$(elem).fadeOut();
-		},
-		blockLastReadUpdate: function() {
-			console.log('blocking last read updates...');
+	async onRelocated(book, location) {
+		// locations not generated yet
+		if (book.locations.length() == 0)
+			return;
 
-			if (Reader.Page._prevent_lastread_timeout)
-				window.clearTimeout(Reader.Page._prevent_lastread_timeout);
+		const currentCfi = location.start.cfi;
+		const currentPct = Math.round(book.locations.percentageFromCfi(currentCfi) * 100);
 
-			Reader.Page._prevent_lastread_timeout = window.setTimeout(() => {
-				Reader.Page._prevent_lastread = false;
-				Reader.Page._prevent_lastread_timeout = false;
-				console.log('unblocked last read updates');
-			}, 1000);
+		$("#cur_page").text(Math.floor(location.start.location / LOCATION_DIVISOR));
+		$("#total_pages").text(Math.floor(book.locations.length() / LOCATION_DIVISOR));
+		$("#page_pct").text(Math.round(book.locations.percentageFromCfi(currentCfi)*100) + '%');
 
-			Reader.Page._prevent_lastread = true;
-		},
-		onRelocated: async function (book, location) {
-			// locations not generated yet
-			if (book.locations.length() == 0)
-				return;
+		this.updateTocBarPosition(book, location);
 
-			const currentCfi = location.start.cfi;
-			const currentPct = parseInt(book.locations.percentageFromCfi(currentCfi) * 100);
+		const displayed = location.start.displayed;
 
-			$("#cur_page").text(Math.floor(location.start.location / LOCATION_DIVISOR));
-			$("#total_pages").text(Math.floor(book.locations.length() / LOCATION_DIVISOR));
-			$("#page_pct").text(parseInt(book.locations.percentageFromCfi(currentCfi)*100) + '%');
+		if (displayed) {
+			$("#chapter_cur_page").text(displayed.page);
+			$("#chapter_total_pages").text(displayed.total);
 
-			Reader.updateTocBarPosition(book, location);
+			if (displayed.total > 0)
+				$("#chapter_pct").text(Math.round(displayed.page / displayed.total * 100) + '%')
+		}
 
-			const displayed = location.start.displayed;
+		if (this.startup_finished && this.last_stored_cfi != currentCfi && !this._prevent_lastread) {
+			const lastread_timestamp = new Date().getTime();
 
-			if (displayed) {
-				$("#chapter_cur_page").text(displayed.page);
-				$("#chapter_total_pages").text(displayed.total);
+			console.log("storing lastread", currentPct, currentCfi, lastread_timestamp);
 
-				if (displayed.total > 0)
-					$("#chapter_pct").text(parseInt(displayed.page / displayed.total * 100) + '%')
+			await localforage.setItem(this.cacheId("lastread"),
+				{cfi: currentCfi, page: currentPct, total: 100, timestamp: lastread_timestamp});
+
+			if (this.isOnline()) {
+				console.log("updating remote lastread", currentCfi);
+				this.last_stored_cfi = currentCfi;
+
+				$.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPct,
+					cfi: currentCfi, timestamp: lastread_timestamp });
 			}
+		}
+	}
 
-			if (Reader.startup_finished && Reader.last_stored_cfi != currentCfi && !Reader.Page._prevent_lastread) {
-				const lastread_timestamp = new Date().getTime();
-
-				console.log("storing lastread", currentPct, currentCfi, lastread_timestamp);
-
-				await localforage.setItem(Reader.cacheId("lastread"),
-					{cfi: currentCfi, page: currentPct, total: 100, timestamp: lastread_timestamp});
-
-				if (App.isOnline()) {
-					console.log("updating remote lastread", currentCfi);
-					Reader.last_stored_cfi = currentCfi;
-
-					$.post("backend.php", { op: "storelastread", id: $.urlParam("id"), page: currentPct,
-						cfi: currentCfi, timestamp: lastread_timestamp });
-				}
-			}
-		},
-		clearLastRead: async function() {
-			if (confirm("Reset reading progress for this book?")) {
-				$("#settings-modal").modal('hide');
-
-				const total = window.book.locations.length();
-				const lastread_timestamp = new Date().getTime();
-
-				if (App.isOnline())
-					await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: $.urlParam("id"), timestamp: lastread_timestamp });
-
-				await localforage.setItem(Reader.cacheId("lastread"),
-					{cfi: "", page: 0, total: total, timestamp: lastread_timestamp});
-
-				await window.book.rendition.display(window.book.locations.cfiFromPercentage(0));
-
-				$(".lastread_input").val('0%');
-			}
-		},
-		resetLocations: async function() {
-			if (confirm("Reset stored pagination data? This will also reset reading progress.")) {
-				$("#settings-modal").modal('hide');
-
-				await localforage.removeItem(Reader.cacheId("lastread"));
-				await localforage.removeItem(Reader.cacheId("locations"));
-
-				await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: $.urlParam("id"), timestamp: new Date().getTime() })
-
-				// this might return 404 and its okay
-				await $.post("backend.php",
-					{ op: "deletepagination", id: $.urlParam("id") }).catch((e) => console.log(e))
-
-				window.location.reload();
-			}
-		},
-		openLastRead: async function() {
-			$(".loading").show();
-			$(".loading-message").html("Opening last read page…");
-
+	async clearLastRead() {
+		if (confirm("Reset reading progress for this book?")) {
 			$("#settings-modal").modal('hide');
 
-			const rendition = window.book.rendition;
+			const total = this.book.locations.length();
+			const lastread_timestamp = new Date().getTime();
 
-			if (!rendition) {
-				console.error('no rendition to work on');
-				return;
-			}
+			if (this.isOnline())
+				await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: this.urlParam("id"), timestamp: lastread_timestamp });
 
-			let location_found = false;
+			await localforage.setItem(this.cacheId("lastread"),
+				{cfi: "", page: 0, total: total, timestamp: lastread_timestamp});
 
-			const lr_local = await localforage.getItem(Reader.cacheId("lastread")) || {};
-			console.log('got local lastread', lr_local);
+			await this.book.rendition.display(this.book.locations.cfiFromPercentage(0));
 
-			if (App.isOnline()) {
-				try {
-					const lr_remote = await $.post("backend.php", { op: "getlastread", id: $.urlParam("id") });
+			$(".lastread_input").val('0%');
+		}
+	}
 
-					console.log('got remote lastread', lr_remote);
+	async resetLocations() {
+		if (confirm("Reset stored pagination data? This will also reset reading progress.")) {
+			$("#settings-modal").modal('hide');
 
-					if (lr_remote) {
-						if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.page >= (lr_local.page || 0))) {
-							console.log(`using remote lastread cfi ${lr_remote.cfi}: cfi is different and remote pct ${lr_remote.page}% is further than local pct ${lr_local.page}%`);
+			await localforage.removeItem(this.cacheId("lastread"));
+			await localforage.removeItem(this.cacheId("locations"));
 
-							await localforage.setItem(Reader.cacheId("lastread"),
-								{cfi: lr_remote.cfi, page: lr_remote.page, total: lr_remote.total, timestamp: lr_remote.timestamp});
+			await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: this.urlParam("id"), timestamp: new Date().getTime() })
 
-							location_found = await Reader.Page.moveToCfiVerify(rendition, lr_remote.cfi);
-						}
+			// this might return 404 and its okay
+			await $.post("backend.php",
+				{ op: "deletepagination", id: this.urlParam("id") }).catch((e) => console.log(e))
+
+			window.location.reload();
+		}
+	}
+
+	async openLastRead() {
+		$(".loading").show();
+		$(".loading-message").html("Opening last read page…");
+
+		$("#settings-modal").modal('hide');
+
+		const rendition = this.book.rendition;
+
+		if (!rendition) {
+			console.error('no rendition to work on');
+			return;
+		}
+
+		let location_found = false;
+
+		const lr_local = await localforage.getItem(this.cacheId("lastread")) || {};
+		console.log('got local lastread', lr_local);
+
+		if (this.isOnline()) {
+			try {
+				const lr_remote = await $.post("backend.php", { op: "getlastread", id: this.urlParam("id") });
+
+				console.log('got remote lastread', lr_remote);
+
+				if (lr_remote) {
+					if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.page >= (lr_local.page || 0))) {
+						console.log(`using remote lastread cfi ${lr_remote.cfi}: cfi is different and remote pct ${lr_remote.page}% is further than local pct ${lr_local.page}%`);
+
+						await localforage.setItem(this.cacheId("lastread"),
+							{cfi: lr_remote.cfi, page: lr_remote.page, total: lr_remote.total, timestamp: lr_remote.timestamp});
+
+						location_found = await this.moveToCfiVerify(rendition, lr_remote.cfi);
 					}
+				}
+			} catch (e) {
+				console.log('unable to get remote lastread, continuing...');
+				console.warn(e);
+			}
+		}
+
+		// for some reason this might not actually open *exact* CFI but it should generally be close enough after a few attempts,
+		// that's why we no longer reset to page 1 after trying local CFI
+		if (!location_found) {
+			if (lr_local && lr_local.cfi) {
+				console.log(`using local lastread cfi: ${lr_local.cfi}`);
+				try {
+					await this.moveToCfiVerify(rendition, lr_local.cfi);
 				} catch (e) {
-					console.log('unable to get remote lastread, continuing...');
 					console.warn(e);
 				}
 			}
+		}
 
-			// for some reason this might not actually open *exact* CFI but it should generally be close enough after a few attempts,
-			// that's why we no longer reset to page 1 after trying local CFI
-			if (!location_found) {
-				if (lr_local && lr_local.cfi) {
-					console.log(`using local lastread cfi: ${lr_local.cfi}`);
-					try {
-						await Reader.Page.moveToCfiVerify(rendition, lr_local.cfi);
-					} catch (e) {
-						console.warn(e);
-					}
-				}
-			}
+		$(".loading").fadeOut();
+	}
 
-			$(".loading").fadeOut();
-		},
-		calculateCfiDelta: function(a, b) {
-			const acfi = new ePub.CFI(a);
-			const bcfi = new ePub.CFI(b);
+	calculateCfiDelta(a, b) {
+		// @ts-ignore
+		const acfi = new ePub.CFI(a);
+		// @ts-ignore
+		const bcfi = new ePub.CFI(b);
 
-			console.log('calculateCfiDelta', acfi, bcfi);
+		console.log('calculateCfiDelta', acfi, bcfi);
 
-			if (acfi.path.steps.length != bcfi.path.steps.length)
+		if (acfi.path.steps.length != bcfi.path.steps.length)
+			return -1;
+
+		let delta = 0;
+
+		// this is about as ad-hoc as it gets...
+		for (let i = 0; i < acfi.path.steps.length; i++) {
+
+			// is this possible? who knows!
+			if (acfi.path.steps[i].type != bcfi.path.steps[i].type)
 				return -1;
 
-			let delta = 0;
+			// different "filepos" or w/e
+			if (acfi.path.steps[i].id != bcfi.path.steps[i].id)
+				return -1;
 
-			// this is about as ad-hoc as it gets...
-			for (let i = 0; i < acfi.path.steps.length; i++) {
-
-				// is this possible? who knows!
-				if (acfi.path.steps[i].type != bcfi.path.steps[i].type)
-					return -1;
-
-				// different "filepos" or w/e
-				if (acfi.path.steps[i].id != bcfi.path.steps[i].id)
-					return -1;
-
-				if (acfi.path.steps[i].id === null && acfi.path.steps[i].type === 'element')
-					delta += Math.abs(acfi.path.steps[i].index - bcfi.path.steps[i].index);
-			}
-
-			return delta;
-		},
-		moveToCfiVerify: async function(rendition, cfi, attempts = 5, maxDelta = 5) {
-			for (let att = 1; att < attempts; att++) {
-				Reader.Page.blockLastReadUpdate();
-
-				console.log(`trying to open ${cfi}: attempt ${att} of ${attempts}...`);
-
-				/* eslint-disable no-await-in-loop */
-				await rendition.display(cfi); // we need to be synchronous here
-
-				let moved_to = false;
-
-				try {
-					moved_to = rendition.currentLocation().start.cfi;
-				} catch (e) {
-					console.warn('location not yet available, will retry:', e);
-				}
-
-				try {
-					const delta = Reader.Page.calculateCfiDelta(cfi, moved_to);
-
-					console.log(`opened cfi ${moved_to} expected ${cfi}; delta: ${delta}`);
-
-					if (moved_to == cfi || (delta != -1 && delta <= maxDelta)) {
-						console.log("cfi move verified!");
-						return true;
-					}
-				} catch (e) {
-					console.warn('exception while parsing cfi, will retry: ', e);
-				}
-			}
-
-			return false;
-		},
-	},
-	Settings: {
-		onThemeChanged: async function(elem) {
-			const theme = $(elem).val();
-
-			await localforage.setItem("epube.theme", theme);
-			Reader.applyTheme();
-		},
-		onLineHeightChanged: async function(elem) {
-			const height = $(elem).val();
-
-			await localforage.setItem("epube.lineHeight", height);
-			Reader.applyTheme();
-		},
-		onTextSizeChanged: async function(elem) {
-			const size = $(elem).val();
-
-			await localforage.setItem("epube.fontSize", size);
-			Reader.applyTheme();
-		},
-		onFontChanged: async function(elem) {
-			const font = $(elem).val();
-
-			await localforage.setItem("epube.fontFamily", font);
-			Reader.applyTheme();
+			if (acfi.path.steps[i].id === null && acfi.path.steps[i].type === 'element')
+				delta += Math.abs(acfi.path.steps[i].index - bcfi.path.steps[i].index);
 		}
-	}
-};
 
-/* exported __get_reader */
-function __get_reader() {
-	return Reader;
+		return delta;
+	}
+
+	async moveToCfiVerify(rendition, cfi, attempts = 5, maxDelta = 5) {
+		for (let att = 1; att < attempts; att++) {
+			this.blockLastReadUpdate();
+
+			console.log(`trying to open ${cfi}: attempt ${att} of ${attempts}...`);
+
+			/* eslint-disable no-await-in-loop */
+			await rendition.display(cfi); // we need to be synchronous here
+
+			let moved_to = false;
+
+			try {
+				moved_to = rendition.currentLocation().start.cfi;
+			} catch (e) {
+				console.warn('location not yet available, will retry:', e);
+			}
+
+			try {
+				const delta = this.calculateCfiDelta(cfi, moved_to);
+
+				console.log(`opened cfi ${moved_to} expected ${cfi}; delta: ${delta}`);
+
+				if (moved_to == cfi || (delta != -1 && delta <= maxDelta)) {
+					console.log("cfi move verified!");
+					return true;
+				}
+			} catch (e) {
+				console.warn('exception while parsing cfi, will retry: ', e);
+			}
+		}
+
+		return false;
+	}
+
+	async onThemeChanged(elem) {
+		const theme = $(elem).val();
+
+		await localforage.setItem("epube.theme", theme);
+		this.applyTheme();
+	}
+
+	async onLineHeightChanged(elem) {
+		const height = $(elem).val();
+
+		await localforage.setItem("epube.lineHeight", height);
+		this.applyTheme();
+	}
+
+	async onTextSizeChanged(elem) {
+		const size = $(elem).val();
+
+		await localforage.setItem("epube.fontSize", size);
+		this.applyTheme();
+	}
+
+	async onFontChanged(elem) {
+		const font = $(elem).val();
+
+		await localforage.setItem("epube.fontFamily", font);
+		this.applyTheme();
+	}
 }
 
-/* exported __get_app */
-function __get_app() {
-	return App;
+class ReaderLoader {
+	_res_data = [];
+
+	CACHE_NAME = 'epube-v3';
+
+	async init(callback) {
+		if (typeof EpubeApp != "undefined") {
+			$("body").addClass("epube-app");
+		}
+
+		// we need to manually provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
+
+		const promises = [];
+		let load_failed = false;
+
+		const cache = await caches.open(this.CACHE_NAME);
+		const cache_keys = await cache.keys();
+
+		cache_keys.forEach((req) => {
+			if (!req.url.match('backend\.php')) {
+				console.log('[loader] loading resource', req.url);
+				const promise = fetch(req.url).then(async (resp) => {
+					if (resp.ok) {
+						const url = new URL(resp.url);
+						url.searchParams.delete("ts");
+
+						if (resp.url.match('\\.ttf|\\.otf')) {
+							const blob = await resp.blob();
+							console.log('[loader] storing blob', url.href);
+
+							this._res_data[url.toString()] = URL.createObjectURL(blob);
+						} else {
+							const text = await resp.text();
+							console.log('[loader] storing text', url.href);
+
+							this._res_data[url.toString()] = text;
+						}
+					} else {
+						console.warn('[loader] failed for resource', req.url, resp);
+
+						$(".loading-message").html(`Unable to load resource.<br/><small>${req.url}</small>`);
+
+						load_failed = true;
+					}
+				});
+
+				promises.push(promise);
+			}
+		});
+
+		await Promise.allSettled(promises);
+
+		console.log('[loader] resource load complete, failed: ', load_failed);
+
+		callback(load_failed)
+	}
 }

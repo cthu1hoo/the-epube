@@ -15,6 +15,8 @@
 	<script type="text/javascript">
 		'use strict';
 
+		const App = new AppClass();
+
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker
 					.register('worker.js')
@@ -22,7 +24,7 @@
 						console.log("service worker registered");
 
 						$(document).ready(function() {
-							App.Offline.init();
+							App.offlineInit();
 						});
 					});
 		} else {
@@ -65,7 +67,11 @@
 		</form>
 
 		<ul class="nav navbar-nav navbar-right">
-			<li><a href="#" onclick="App.Offline.removeAll()" title="Remove all downloads">
+			<li><a href="#" title="Refresh script cache" onclick="return App.refreshCache(true)">
+				<span class="glyphicon glyphicon-refresh"></span> <span class='hidden-sm hidden-md hidden-lg'>Refresh script cache</span></a></li>
+			</li>
+
+			<li><a href="#" onclick="App.removeAll()" title="Remove all downloads">
 				<span class="glyphicon glyphicon-remove-circle text-danger"></span> <span class='hidden-sm hidden-md hidden-lg'>Remove all downloads</span>
 			</a></li>
 		</ul>

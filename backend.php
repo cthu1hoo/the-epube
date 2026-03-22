@@ -28,7 +28,7 @@
 	$op = $_REQUEST["op"] ?? "";
 
 	if (!empty($_SESSION['owner'])) {
-		$csrf_ignore = [ "cover", "download", "getpagination" ];
+		$csrf_ignore = [ "cover", "download", "getpagination", "getlastread" ];
 
 		$csrf_token = $_POST['csrf_token'] ?? "";
 

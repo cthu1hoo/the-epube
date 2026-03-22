@@ -36,7 +36,7 @@ gulp.task('minifyLibsJS', function(cb) {
 
 gulp.task('minifyJS', function(cb) {
 	gulp
-		.src(['js/app.js', 'js/reader.js'])
+		.src(['js/*.js'])
 		.pipe(concat('app.min.js'))
 		.pipe(uglify())
 		.on('error', swallowError)
