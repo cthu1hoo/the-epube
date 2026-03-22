@@ -172,16 +172,13 @@ class AppClass extends AppCommon {
 
 		if (this.isOnline()) {
 
-			$.post("backend.php", {op: 'getinfo', id: bookId}, function(data) {
+			const data = await $.post("backend.php", {op: 'getinfo', id: bookId});
+			const comment = data.comment ? data.comment : 'No description available';
 
-				const comment = data.comment ? data.comment : 'No description available';
+			$("#summary-modal .modal-title").html(data.title);
+			$("#summary-modal .book-summary").html(comment);
 
-				$("#summary-modal .modal-title").html(data.title);
-				$("#summary-modal .book-summary").html(comment);
-
-				$("#summary-modal").modal();
-
-			});
+			$("#summary-modal").modal();
 
 		} else {
 			const data = await localforage.getItem("epube-book." + bookId);
