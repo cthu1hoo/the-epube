@@ -137,6 +137,8 @@ update-ru-prod:
     CHART_REPO: gitlab.fakecake.org/git/helm-charts/the-epube-prod.git
     CHART_VALUES: values-ru-prod.yaml
     ACCESS_TOKEN: ${PROD_HELM_TOKEN}
+  needs:
+    - job: update-prod
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
   stage: publish
