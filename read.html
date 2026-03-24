@@ -27,6 +27,8 @@
 	<script type="text/javascript">
 		'use strict';
 
+		const Reader = new ReaderClass();
+
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker
 					.register('worker.js')
@@ -34,8 +36,6 @@
 						console.log("service worker registered");
 
 						$(document).ready(function() {
-							const Reader = new ReaderClass();
-
 							Reader.init();
 						});
 					});
