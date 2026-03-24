@@ -59,7 +59,7 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Font:</label>
 					<div class="col-sm-9">
-						<select class="font_family form-control" onchange="Reader.onFontChanged(this)">
+						<select class="font_family form-control">
 							<option>Arial</option>
 							<option>Caecilia</option>
 							<option>Calibri</option>
@@ -79,21 +79,21 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Text size:</label>
 					<div class="col-sm-9">
-						<select class="font_size form-control" onchange="Reader.onTextSizeChanged(this)"></select>
+						<select class="font_size form-control"></select>
 					</div>
   				</div>
 
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Line height:</label>
 					<div class="col-sm-9">
-						<select class="line_height form-control" onchange="Reader.onLineHeightChanged(this)"></select>
+						<select class="line_height form-control"></select>
 					</div>
   				</div>
 
 				<div class="form-group">
 					<label class="col-sm-3 control-label">Theme:</label>
 					<div class="col-sm-9">
-						<select class="theme_name form-control" onchange="Reader.onThemeChanged(this)">
+						<select class="theme_name form-control">
 							<option value="default">Default</option>
 						 	<option value="light">Light</option>
 						 	<option value="gray">Gray</option>
@@ -142,7 +142,7 @@
 						<div class="input-group">
 							<input type="numeric" disabled="disabled" class="form-control lastread_input">
 							<span class="input-group-btn">
-								<button class="btn btn-danger" type="button" onclick="Reader.clearLastRead()">Reset</button>
+								<button class="btn btn-danger clear_last_read" type="button">Reset</button>
 							</span>
 						</div>
 					</div>
@@ -151,9 +151,9 @@
 				<div class="form-group">
 					<label class="col-sm-3 control-label"></label>
 					<div class="col-sm-9">
-						<button class="btn btn-default" type="button" onclick="Reader.openLastRead()">Open last read</button>
-						<button class="btn btn-primary" type="button" onclick="Reader.markAsRead()">Mark read</button>
-						<button class="btn btn-warning" type="button" onclick="Reader.resetLocations()">Reset locations</button>
+						<button class="btn btn-default open_last_read" type="button">Open last read</button>
+						<button class="btn btn-primary mark_as_read" type="button">Mark read</button>
+						<button class="btn btn-warning reset_locations" type="button">Reset locations</button>
 					</div>
 				</div>
 
@@ -180,7 +180,7 @@
 				<div class="form-group">
 					<label class="col-sm-4 control-label">Lookup word:</label>
 					<div class="col-sm-8">
-						<input type="search" class="form-control dict_query" onchange="Reader.lookupWord(null, null, '.dict_query')">
+						<input type="search" class="form-control dict_query">
 					</div>
   				</div>
 
@@ -227,7 +227,7 @@
 				<div class="form-group">
 					<label class="col-sm-4 control-label">Look for:</label>
 					<div class="col-sm-8">
-						<input type="search" class="form-control search_input" onchange="Reader.search()">
+						<input type="search" class="form-control search_input">
 					</div>
   				</div>
 
@@ -237,7 +237,7 @@
 
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-primary" onclick="Reader.search()">Search</button>
+        <button type="button" class="btn btn-primary">Search</button>
         <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
       </div>
     </div>
@@ -246,14 +246,13 @@
 
 <div class="container">
 <div class="header">
-	<a href="#" onclick="Reader.close()">
+	<a href="#" class="close_book">
 		<span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back
 	</a>
 	<div class="title"> </div>
 	<div class="toolbar">
 
-		<div class="prev_location_btn"
-			onclick="Reader.openPrevious(this)" style="display : none">
+		<div class="prev_location_btn" style="display : none">
 			<div class="glyphicon glyphicon-chevron-left" aria-hidden="true"></div>
 		</div>
 

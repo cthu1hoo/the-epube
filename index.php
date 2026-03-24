@@ -70,7 +70,7 @@
 	<script type="text/javascript">
 		'use strict';
 
-		const	App = new AppClass();
+		const App = new AppClass();
 
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker
@@ -79,7 +79,6 @@
 					console.log("service worker registered");
 
 					$(document).ready(function() {
-
 						App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
 						App.index_mode = "<?= $mode ?>";
 						App.version = "<?= Config::get_version(true) ?>";
@@ -137,11 +136,11 @@
 		</form>
 
 		<ul class="nav navbar-nav navbar-right">
-			<li><a href="#" title="Refresh script cache" onclick="return App.refreshCache(true)">
+			<li><a href="#" title="Refresh script cache" class="refresh_cache_link">
 				<span class="glyphicon glyphicon-refresh"></span> <span class='hidden-sm hidden-md hidden-lg'>Refresh script cache</span></a></li>
 			</li>
 			<?php if ($mode !== "favorites") { ?>
-				<li><a href="#" onclick="App.logout()" title="Log out">
+				<li><a href="#" class="logout_link" title="Log out">
 					<span class="glyphicon glyphicon-log-out"></span> <span class='hidden-sm hidden-md hidden-lg'>Log out</span>
 				</a></li>
 			<?php } ?>

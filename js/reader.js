@@ -58,8 +58,20 @@ class ReaderClass extends AppCommon {
 			this.hotkeyHandler(e);
 		});
 
+		$(".close_book").on("click", () => {
+			this.close();
+		});
+
 		$("#left").on("mouseup", () => {
 			this.prevPage();
+		});
+
+		$(".search_input").on("change", () => {
+			this.search();
+		});
+
+		$(".prev_location_btn").on("click", (evt) => {
+			this.openPrevious(evt.target);
 		});
 
 		$("#right").on("mouseup", () => {
@@ -538,6 +550,30 @@ class ReaderClass extends AppCommon {
 					.attr('title', `[local] ${last_read.cfi}`);
 			}
 
+			$(".clear_last_read")
+				.off("click")
+				.on("click", () => {
+					this.clearLastRead();
+				});
+
+			$(".open_last_read")
+				.off("click")
+				.on("click", () => {
+					this.openLastRead();
+				});
+
+			$(".mark_as_read")
+				.off("click")
+				.on("click", () => {
+					this.markAsRead();
+				});
+
+			$(".reset_locations")
+				.off("click")
+				.on("click", () => {
+					this.resetLocations();
+				});
+
 			if (navigator.onLine)
 				$.post("backend.php", { op: "getlastread", id: this.urlParam("id") }, (data) => {
 					$(".lastread_input")
@@ -545,10 +581,34 @@ class ReaderClass extends AppCommon {
 						.attr('title', `[remote] ${data.cfi}`);
 				});
 
+			$(".font_family")
+				.off("change")
+				.on("change", (evt) => {
+					this.onFontChanged(evt.target);
+				});
+
+			$(".font_size")
+				.off("change")
+				.on("change", (evt) => {
+					this.onTextSizeChanged(evt.target);
+				});
+
+			$(".line_height")
+				.off("change")
+				.on("change", (evt) => {
+					this.onLineHeightChanged(evt.target);
+				});
+
+			$(".theme_name")
+				.off("change")
+				.on("change", (evt) => {
+					this.onThemeChanged(evt.target);
+				});
+
 			$(".enable_hyphens_checkbox")
 				.attr("checked", await localforage.getItem("epube.enable-hyphens"))
 				.off("click")
-				.on("click", function(evt) {
+				.on("click", (evt) => {
 					localforage.setItem("epube.enable-hyphens", evt.target.checked);
 
 					if (confirm("Toggling hyphens requires page reload. Reload now?")) {
@@ -559,7 +619,7 @@ class ReaderClass extends AppCommon {
 			$(".enable_wheel_checkbox")
 				.attr("checked", await localforage.getItem("epube.enable-wheel"))
 				.off("click")
-				.on("click", function(evt) {
+				.on("click", (evt) => {
 					localforage.setItem("epube.enable-wheel", evt.target.checked);
 				});
 
@@ -569,7 +629,7 @@ class ReaderClass extends AppCommon {
 				$(".keep_ui_checkbox")
 				.attr("checked", await localforage.getItem("epube.keep-ui-visible"))
 				.off("click")
-				.on("click", function(evt) {
+				.on("click", (evt) => {
 					localforage.setItem("epube.keep-ui-visible", evt.target.checked);
 				});
 			}
@@ -605,7 +665,13 @@ class ReaderClass extends AppCommon {
 
 		});
 
-		$('#dict-modal').on('shown.bs.modal', function() {
+		$('#dict-modal').on('shown.bs.modal', () => {
+			$(".dict_query")
+				.off("change")
+				.on("change", () => {
+					this.lookupWord(null, null, '.dict_query');
+				});
+
 			$(".dict_result").scrollTop(0);
 		});
 

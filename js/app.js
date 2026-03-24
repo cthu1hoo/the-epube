@@ -121,6 +121,7 @@ class AppClass extends AppCommon {
 		}
 
 		this.initNightMode();
+		this.initCommonEventHandlers();
 
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker.addEventListener('message', (event) => {
@@ -159,6 +160,20 @@ class AppClass extends AppCommon {
 				.addClass("alert alert-danger")
 				.html("Service worker support missing in browser (are you using plain HTTP?).");
 		}
+	}
+
+	initCommonEventHandlers() {
+		$(".refresh_cache_link").on('click', () => {
+			this.refreshCache(true);
+		});
+
+		$(".remove_all_downloads").on('click', () => {
+			this.removeAll();
+		});
+
+		$(".logout_link").on('click', () => {
+			this.logout();
+		});
 	}
 
 	logout() {
@@ -331,6 +346,7 @@ class AppClass extends AppCommon {
 		}
 
 		this.initNightMode();
+		this.initCommonEventHandlers();
 
 		const query = this.urlParam("query");
 
