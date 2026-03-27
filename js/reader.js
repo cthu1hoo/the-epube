@@ -797,7 +797,7 @@ class ReaderClass extends AppCommon {
 		$(doc).find("pre")
 				.css("white-space", "pre-wrap");
 
-		$(doc).find("a, p, span, em, i, strong, b, body, header, section, div, big, small, table, tr, td, ul, ol, li")
+		$(doc).find("a, p, span, em, i, strong, b, body, header, section, div, big, small, table, tr, td, th, ul, ol, li")
 				.attr("class", "")
 				.css("font-family", "inherit")
 				.css("font-size", "inherit")
