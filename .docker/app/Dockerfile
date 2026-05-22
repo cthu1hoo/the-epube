@@ -5,6 +5,8 @@ EXPOSE 9000/tcp
 ENV SCRIPT_ROOT=/opt/epube
 ENV SRC_DIR=/src/epube
 
+ARG ALPINE_MIRROR
+
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
 	apk add --no-cache php83 php83-fpm \
