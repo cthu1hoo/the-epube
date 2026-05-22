@@ -28,8 +28,8 @@ const LESS_FILES = [
 ]
 
 const JS_FILES = [
-	'js/app.js',
-	'js/reader.js'
+	'src/app.js',
+	'src/reader.js'
 ];
 
 async function buildLibs() {
@@ -110,7 +110,7 @@ if (isWatch) {
 	chokidar.watch(LIB_FILES, { ignoreInitial: true })
 		.on('change', () => { buildLibs(); });
 
-	chokidar.watch(['js/**/*.js'], { ignoreInitial: true })
+	chokidar.watch(['src/**/*.js'], { ignoreInitial: true })
 		.on('change', () => { buildApp(); });
 
 	chokidar.watch(['css/**/*.less'], { ignoreInitial: true })

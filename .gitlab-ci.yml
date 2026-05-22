@@ -3,6 +3,7 @@ variables:
   IMAGE_TAR_DICT: image-dict.tar
   IMAGE_TAR_FPM: image-fpm.tar
   IMAGE_TAR_WEB: image-web.tar
+  ESLINT_PATHS: src
 
 stages:
   - lint
