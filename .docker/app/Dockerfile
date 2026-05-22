@@ -5,7 +5,9 @@ EXPOSE 9000/tcp
 ENV SCRIPT_ROOT=/opt/epube
 ENV SRC_DIR=/src/epube
 
-RUN apk add --no-cache php83 php83-fpm \
+RUN [ ! -z ${ALPINE_MIRROR} ] && \
+	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
+	apk add --no-cache php83 php83-fpm \
 	php83-pdo php83-gd php83-mbstring php83-pecl-apcu \
 	php83-pgsql php83-pdo_pgsql postgresql-client \
 	php83-intl php83-xml php83-session php83-opcache \
