@@ -175,8 +175,8 @@ class AppClass extends AppCommon {
 			const data = await $.post("backend.php", {op: 'getinfo', id: bookId});
 			const comment = data.comment ? data.comment : 'No description available';
 
-			$("#summary-modal .modal-title").html(data.title);
-			$("#summary-modal .book-summary").html(comment);
+			$("#summary-modal .modal-title").text(data.title);
+			$("#summary-modal .book-summary").text(comment);
 
 			$("#summary-modal").modal();
 
@@ -184,8 +184,8 @@ class AppClass extends AppCommon {
 			const data = await localforage.getItem("epube-book." + bookId);
 			const comment = data.comment ? data.comment : 'No description available';
 
-			$("#summary-modal .modal-title").html(data.title);
-			$("#summary-modal .book-summary").html(comment);
+			$("#summary-modal .modal-title").text(data.title);
+			$("#summary-modal .book-summary").text(comment);
 
 			$("#summary-modal").modal();
 		}
@@ -278,10 +278,6 @@ class AppClass extends AppCommon {
 				.addClass("alert-danger")
 				.html("Could not communicate with service worker. Try reloading the page.");
 		}
-	}
-
-	appCheckOffline() {
-		EpubeApp.setOffline(!this.isOnline);
 	}
 
 	updateOfflinePrompts() {
