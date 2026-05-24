@@ -28,6 +28,9 @@ include:
 eslint:
   extends: .eslint
 
+tsc:
+  extends: .tsc
+
 phpstan:
   extends: .phpstan
 
