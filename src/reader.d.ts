@@ -1,5 +1,3 @@
-declare var EpubeApp: any;
-declare var localforage: LocalForage;
 declare var createHyphenator: any;
 
 declare var hyphenationPatternsEnUs: any;
