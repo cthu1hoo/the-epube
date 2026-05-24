@@ -1,12 +1,12 @@
-declare var EpubeApp: class;
+declare var EpubeApp: any;
 declare var localforage: LocalForage;
-declare var createHyphenator: function;
+declare var createHyphenator: any;
 
 declare var hyphenationPatternsEnUs: any;
 declare var hyphenationPatternsRu: any;
 
 declare interface HTMLElement { checked: boolean }
-declare interface Event { deltaY: int, deltaX: int }
+declare interface Event { deltaY: Number, deltaX: Number }
 declare interface Node { data: string }
 
 export type SwipeState = {
