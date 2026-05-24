@@ -53,6 +53,7 @@ class ReaderClass extends AppCommon {
 		super();
 
 		this.book = new ePub.Book();
+		this.loader = new ReaderLoader();
 	}
 
 	onTouchStart(evt) {
@@ -147,8 +148,6 @@ class ReaderClass extends AppCommon {
 		$("#left, #right").on("touchend", (evt) => {
 			this.onTouchEnd(evt);
 		});
-
-		this.loader = new ReaderLoader();
 
 		const load_failed = await this.loader.init();
 
