@@ -1380,10 +1380,10 @@ class ReaderClass extends AppCommon {
 						.finally(item.unload.bind(item)))
 			)
 				.then((results) => Promise.resolve([].concat.apply([], results)))
-				.then((results) => {
+				.then((/** @type {Array<{cfi: string, excerpt: string, id: string}>} */ results) => {
 					list.html("");
 
-					$.each(results, (i, row) => {
+					$.each(results, (i, /** @type {{cfi: string, excerpt: string, id: string}} */ row) => {
 						const a = $("<a>")
 							.attr('href', '#')
 							.html("<b class='pull-right'>" + this.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
