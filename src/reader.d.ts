@@ -9,7 +9,7 @@ declare interface HTMLElement { checked: boolean }
 declare interface Event { deltaY: Number, deltaX: Number }
 declare interface Node { data: string }
 
-export type SwipeState = {
+declare type SwipeState = {
    active: boolean,
    startX: number,
 	startY: number,
@@ -17,7 +17,7 @@ export type SwipeState = {
 	direction: 'left'|'right'|null
 }
 
-export type SwipeConfig = {
+declare type SwipeConfig = {
    minDistance: number,
    velocityThreshold: number,
    verticalDistanceThreshold: number

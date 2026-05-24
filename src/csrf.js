@@ -2,9 +2,12 @@
 
 'use strict';
 
+/* global $ */
+
 /**
  * @param {string} token
  */
+/* eslint-disable-next-line no-unused-vars */
 function setupCsrfPrefilter(token) {
 	console.log('setting prefilter for token', token);
 

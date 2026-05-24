@@ -2,7 +2,7 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $ */
+/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $, setupCsrfPrefilter */
 
 const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_FONT_FAMILY = "Arial";
@@ -12,7 +12,7 @@ const MIN_LENGTH_TO_JUSTIFY = 32; /* characters */
 const LOCATION_DIVISOR = 10;
 const PAGE_RESET_PROGRESS = -1;
 
-/* exported ReaderClass */
+/* eslint-disable-next-line no-unused-vars */
 class ReaderClass extends AppCommon {
 	csrf_token = "";
 
@@ -48,6 +48,12 @@ class ReaderClass extends AppCommon {
 		velocityThreshold: 0.3,	// px/ms — minimum swipe speed
 		verticalDistanceThreshold: 80, // px — vertical movement before cancelling
 	};
+
+	constructor() {
+		super();
+
+		this.book = new ePub.Book();
+	}
 
 	onTouchStart(evt) {
 		const touch = evt.touches[0] || evt.changedTouches[0];
@@ -279,7 +285,7 @@ class ReaderClass extends AppCommon {
 	}
 
 	async openBookData(book_data) {
-		this.book = new ePub.Book();
+		//this.book = new ePub.Book();
 
 		try {
 			await this.book.open(book_data);

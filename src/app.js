@@ -2,7 +2,7 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, $ */
+/* global localforage, EpubeApp, $, setupCsrfPrefilter */
 
 class Cookie {
 	static set(name, value, lifetime) {
@@ -71,7 +71,7 @@ class AppCommon {
 	}
 }
 
-/* exported AppClass */
+/* eslint-disable-next-line no-unused-vars */
 class AppClass extends AppCommon {
 	_dl_progress_timeout;
 
