@@ -1,6 +1,6 @@
 #!/bin/sh
 
-./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
+npm run phpstan
 
 echo All done, RC=$?.
 
@@ -9,7 +9,7 @@ while true; do
 		(
 			MODIFIED=$(git ls-files -m | grep .php)
 
-			./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
+			npm run phpstan
 
 			echo All done, RC=$?.
 		)

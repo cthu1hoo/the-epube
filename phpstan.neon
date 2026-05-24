@@ -4,9 +4,6 @@ parameters:
    parallel:
       maximumNumberOfProcesses: 4
    ignoreErrors:
-      # set_include_path detection issue
-      - message: '#"(common)\.php"#'
-        identifier: requireOnce.fileNotFound
    excludePaths:
       - node_modules/*
       - vendor/**/*
