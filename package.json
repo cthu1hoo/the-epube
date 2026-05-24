@@ -20,7 +20,7 @@
     "glob": "^13.0.6",
     "less": "^3.13.1",
     "postcss": "^8.5.15",
-    "tsc": "^2.0.4",
+    "typescript": "^6.0.3",
     "typescript-gitlab-format": "^1.3.0"
   },
   "dependencies": {
