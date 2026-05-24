@@ -230,7 +230,12 @@ class ReaderClass extends AppCommon {
 				console.log('bookinfo saved');
 
 			} catch (e) {
-				$(".loading-message").html(`Unable to load book info.<br/><small>${e.responseText}</small>`);
+				// @type {NetworkError}
+				const err = /** @type {*} */(e);
+
+				console.error(err);
+
+				$(".loading-message").html(`Unable to load book info.<br/><small>${err.responseText}</small>`);
 				return;
 			}
 		}
@@ -290,7 +295,7 @@ class ReaderClass extends AppCommon {
 			await this.book.open(book_data);
 		} catch (e) {
 			console.error(e);
-			$(".loading-message").html("Unable to open book.<br/><small>" + e.message + "</small>");
+			$(".loading-message").html(`Unable to open book.<br/><small>${e instanceof Error ? e.message: e}</small>`);
 			return;
 		}
 
@@ -1348,9 +1353,12 @@ class ReaderClass extends AppCommon {
 				if (callback) callback();
 			}
 		} catch (e) {
-			console.error(e);
+			// @type {NetworkError}
+			const err = /** @type {*} */(e);
 
-			$(".dict_result").html(`Network error while looking up word: ${e.responseText}.`);
+			console.error(err);
+
+			$(".dict_result").html(`Network error while looking up word: ${err.responseText}.`);
 		}
 	}
 

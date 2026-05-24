@@ -26,7 +26,6 @@
     "typescript-gitlab-format": "^1.3.0"
   },
   "dependencies": {
-    "epubjs": "^0.3.88",
     "jszip": "^3.6.0",
     "localforage": "^1.9.0"
   }
