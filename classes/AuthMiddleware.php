@@ -2,6 +2,7 @@
 
 class AuthMiddleware implements MiddlewareInterface
 {
+    /** @var array<string> */
     private array $csrfIgnore = [
         "cover", "download", "getpagination", "getlastread"
     ];

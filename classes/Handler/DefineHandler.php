@@ -38,7 +38,7 @@ class DefineHandler implements RequestHandlerInterface
         for ($i = 0; $i < 3; $i++) {
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_URL, sprintf("dict://%s/define:%s", Config::get(Config::DICT_SERVER), $word));
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             $dictReply = curl_exec($ch);
 
             if ($dictReply) {

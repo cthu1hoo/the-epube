@@ -1,0 +1,2 @@
+- after making any changes to the project, you should invoke phpstan (`npm run phpstan`) and eslint (`npm run eslint`) to verify correctness;
+- frontend should be built with `npm run build`;

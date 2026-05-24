@@ -5,12 +5,9 @@
 		exit;
 	}
 
-	set_include_path(__DIR__ ."/include" . PATH_SEPARATOR .
-		get_include_path());
-
 	chdir(__DIR__);
 
-	require_once "common.php";
+	require_once __DIR__ . "/include/common.php";
 
 	Config::sanity_check();
 

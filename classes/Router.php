@@ -2,7 +2,7 @@
 
 class Router
 {
-    /** @var array<string, \Handler\RequestHandlerInterface> */
+    /** @var array<string, RequestHandlerInterface> */
     private array $routes = [];
 
     /** @var MiddlewareInterface[] */
@@ -30,7 +30,6 @@ class Router
             exit;
         }
 
-        /** @var callable $pipe */
         $pipe = $handler->handle(...);
 
         // wrap middleware in reverse order (last added = outermost)
