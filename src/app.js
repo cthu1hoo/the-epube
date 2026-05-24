@@ -415,8 +415,8 @@ class AppClass extends AppCommon {
 		if (confirm("Download all books on this page?")) {
 
 			$(".row > div").each((i, row) => {
-				const bookId = $(row).attr("id").replace("cell-", "");
-				const dropitem = $(row).find(".offline_dropitem")[0];
+				const bookId = ($(row).attr("id") ?? "").replace("cell-", "");
+				const dropitem = $(row).find(".offline_dropitem")[0] ?? null;
 
 				if (bookId) {
 					const cacheId = 'epube-book.' + bookId;
