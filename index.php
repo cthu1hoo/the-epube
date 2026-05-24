@@ -1,14 +1,11 @@
 <?php
-	set_include_path(__DIR__ ."/include" . PATH_SEPARATOR .
-		get_include_path());
-
 	if (!isset($_COOKIE['epube_sid'])) {
 		header("Location: login.php");
 		exit;
 	}
 
-	require_once "common.php";
-	require_once "sessions.php";
+	require_once __DIR__ . "/include/common.php";
+	require_once __DIR__ . "/include/sessions.php";
 
 	Config::sanity_check();
 
@@ -50,8 +47,8 @@
 	$build_timestamp = filemtime("dist/app.min.js");
 
 	$mode = htmlspecialchars($_REQUEST["mode"] ?? "");
-
-	$ldb = Db::pdo();
+	$query = htmlspecialchars($_REQUEST["query"] ?? "");
+	$offset = (int) ($_REQUEST["offset"] ?? 0);
 ?>
 <!DOCTYPE html>
 <html>
@@ -83,6 +80,8 @@
 						App.index_mode = "<?= $mode ?>";
 						App.version = "<?= Config::get_version(true) ?>";
 						App.buildTimestamp = "<?= $build_timestamp ?>";
+						App.index_query = "<?= $query ?>";
+						App.index_offset = <?= $offset ?>;
 						App.init();
 					});
 				});
@@ -92,10 +91,6 @@
 	</script>
 </head>
 <body class="epube-index">
-
-<?php
-	$query = $_REQUEST["query"] ?? "";
-?>
 
 <div class="navbar navbar-default navbar-static-top">
 <div class="container">
@@ -145,7 +140,7 @@
 				</a></li>
 			<?php } ?>
 			<?php if ($mode == "favorites") { ?>
-				<li><a href="#" onclick="App.Offline.getAll()" title="Download all">
+				<li><a href="#" class="download_all_link" title="Download all">
 					<span class="glyphicon glyphicon-download-alt text-primary"></span> <span class='hidden-sm hidden-md hidden-lg'>Download all</span>
 				</a></li>
 			<?php } ?>
@@ -189,214 +184,12 @@
 
 <div style="display : none" class="alert alert-info dl-progress"></div>
 
-<?php
-	$db = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
+<div id="books_container" class="row display-flex"></div>
 
-	$ids_qpart = "1";
-
-	if ($mode == "favorites") {
-		$fav_sth = $ldb->prepare("SELECT bookid FROM epube_favorites WHERE owner = ?");
-		$fav_sth->execute([$owner]);
-
-		$fav_ids = [];
-
-		while ($line = $fav_sth->fetch()) {
-			array_push($fav_ids, $line["bookid"]);
-		}
-
-		$ids_qpart = "books.id IN (" . implode(",", $fav_ids) . ")";
-	}
-
-	$limit = 60;
-	$offset = (int) ($_REQUEST["offset"] ?? 0);
-
-	$order_by = $query ? "author_sort, series_name, series_index, title, books.id" : "books.id DESC";
-
-	$sth = $db->prepare("SELECT books.*, s.name AS series_name,
-		(SELECT id FROM data WHERE book = books.id AND format = 'EPUB' LIMIT 1) AS epub_id FROM books
-		LEFT JOIN books_series_link AS bsl ON (bsl.book = books.id)
-		LEFT JOIN series AS s ON (bsl.series = s.id)
-		WHERE
-			((:query = '') OR
-				(
-					LOWER(books.author_sort) LIKE LOWER(:query) OR
-					LOWER(books.title) LIKE LOWER(:query) OR
-					LOWER(series_name) LIKE LOWER(:query)
-				))
-			AND $ids_qpart
-		ORDER BY $order_by LIMIT :limit OFFSET :offset");
-
-	$sth->execute([':limit' => $limit, ':offset' => $offset, ':query' => '%' . $query . '%']);
-
-	print "<div class='row display-flex'>";
-
-	$rows = 0;
-
-	while ($line = $sth->fetch()) {
-		++$rows;
-
-		if ($line['has_cover']) {
-			$cover_filename = Config::get(Config::BOOKS_DIR) . "/" . $line["path"] . "/" . "cover.jpg";
-
-			if (file_exists($cover_filename))
-				$cover_mtime = filemtime($cover_filename);
-			else
-				$cover_mtime = 0;
-
-			$cover_link = "backend.php?" . http_build_query(["op" => "cover", "id" => $line["id"], "ts" => $cover_mtime]);
-		} else {
-			$cover_link = "";
-		}
-
-		$author_link = "?" . http_build_query(["query" => $line["author_sort"]]);
-
-		$in_progress = false;
-		$is_read = false;
-
-		if ($line["epub_id"]) {
-			$read_link = "read.html?" . http_build_query(["id" => $line["epub_id"], "rt" => $mode, "b" => $line["id"], "ts" => time()]);
-
-			$lastread_sth = $ldb->prepare("SELECT lastread, total_pages FROM epube_books, epube_pagination
-				WHERE epube_pagination.bookid = epube_books.bookid AND
-					epube_books.bookid = ? AND owner = ?");
-			$lastread_sth->execute([$line['epub_id'], $owner]);
-
-			if ($lastread_line = $lastread_sth->fetch()) {
-				$lastread = $lastread_line["lastread"];
-				$total_pages = $lastread_line["total_pages"];
-
-				$is_read = $total_pages - $lastread < 5;
-				$in_progress = $lastread > 1;
-			}
-
-		} else {
-			$read_link = "";
-		}
-
-		$cover_class = $is_read ? "read" : "";
-		$title_class = $in_progress ? "in_progress" : "";
-
-		if ($line["series_name"]) {
-			$series_link = "?" . http_build_query(["query" => $line["series_name"]]);
-			$series_full = $line["series_name"] . " [" . $line["series_index"] . "]";
-		} else {
-			$series_link = "";
-			$series_full = "";
-		}
-
-		$data_sth = $db->prepare("SELECT * FROM data WHERE book = ? LIMIT 3");
-		$data_sth->execute([$line['id']]);
-
-		?>
-			<div class="col-xxs-6 col-xs-3 col-sm-3 col-md-2" id="cell-<?= $line["id"] ?>">
-				<?php if ($read_link) { ?>
-					<a class="thumbnail <?= $cover_class ?>" href="<?= $read_link ?>">
-				<?php } else { ?>
-					<span class="thumbnail <?= $cover_class ?>">
-				<?php } ?>
-
-					<img style="display : none" data-book-id="<?= $line['id'] ?>" data-cover-link="<?= $cover_link ?>">
-
-				<?php if ($read_link) { ?>
-					</a>
-				<?php } else { ?>
-					</span>
-				<?php } ?>
-
-				<div class="caption">
-					<div title="<?= htmlspecialchars($line['title']) ?>" class="<?= $title_class ?>">
-						<?php if ($read_link) { ?>
-							<a href="<?= $read_link ?>"><?= $line['title'] ?></a>
-						<?php } else { ?>
-							<?= $line['title'] ?>
-						<?php } ?>
-					</div>
-
-					<div><a title="<?= htmlspecialchars($series_full) ?>" href="<?= $series_link ?>">
-							<?= $series_full ?></a></div>
-
- 					<div><a title="<?= htmlspecialchars($line["author_sort"]) ?>" href="<?= $author_link ?>">
-						<?= $line["author_sort"] ?></a></div>
-
-				</div>
-
-				<div class="dropdown" style="white-space : nowrap">
-				  <a href="#" data-toggle="dropdown" role="button">
-				  		More...
-						<span class="caret"></span>
-		  			</a>
-
-					<ul class="dropdown-menu" aria-labelledby="dLabel">
-						<?php
-
-							$fav_sth = $ldb->prepare("SELECT id FROM epube_favorites
-								WHERE bookid = ?  AND owner = ? LIMIT 1");
-							$fav_sth->execute([$line['id'], $owner]);
-
-							$found_id = false;
-
-							while ($fav_line = $fav_sth->fetch()) {
-								$found_id = $fav_line["id"];
-							}
-
-							if ($found_id) {
-								$toggle_fav_prompt = "Remove from favorites";
-								$fav_attr = "1";
-							} else {
-								$toggle_fav_prompt = "Add to favorites";
-								$fav_attr = "0";
-							}
-						?>
-
-						<li><a href="#" onclick="return App.showSummary(this)"
-							data-book-id="<?= $line["id"] ?>">Summary</a></li>
-
-						<li><a href="#" onclick="return App.toggleFavorite(this)"
-							data-is-fav="<?= $fav_attr ?>"
-							class="fav_item" data-book-id="<?= $line["id"] ?>">
-							<?= $toggle_fav_prompt ?></a></li>
-
-						<?php if ($line["epub_id"]) { ?>
-						<li><a href="#" onclick=""
-							data-book-id="<?= $line["id"] ?>" class="offline_dropitem"></a></li>
-						<li class="divider"></li>
-						<?php } ?>
-
-						<?php while ($data_line = $data_sth->fetch()) {
-							if ($data_line["format"] != "ORIGINAL_EPUB") {
-								$label_class = $data_line["format"] == "EPUB" ? "label-success" : "label-primary";
-
-								$download_link = "backend.php?op=download&id=" . $data_line["id"];
-
-								print "<li><a target=\"_blank\" href=\"$download_link\">Download: <span class=\"label $label_class\">" .
-									$data_line["format"] . "</span></a></li>";
-							}
-						} ?>
-					</ul>
-				</div>
-			</div>
-		<?php } /* while */ ?>
-
-	</div>
-
-	<?php
-		$prev_link = http_build_query(["mode" => $mode, "query" => $query, "offset" => $offset - $limit]);
-		$next_link = http_build_query(["mode" => $mode, "query" => $query, "offset" => $offset + $limit]);
-	?>
-
-	<ul class="pager">
-		<?php if ($offset > 0) { ?>
-		<li class="previous"><a href="?<?= $prev_link ?>">&larr; Previous</a></li>
-		<?php } else { ?>
-		<li class="previous disabled"><a href="#">&larr; Previous</a></li>
-		<?php } ?>
-
-		<?php if ($rows == $limit) { ?>
-			<li class="next"><a href="?<?= $next_link ?>">Next&rarr;</a></li>
-		<?php } else { ?>
-			<li class="next disabled"><a href="#">Next&rarr;</a></li>
-		<?php } ?>
-	</ul>
+<ul class="pager">
+	<li class="previous disabled"><a href="#">&larr; Previous</a></li>
+	<li class="next"><a href="#">&rarr; Next</a></li>
+</ul>
 </div>
 </body>
 </html>

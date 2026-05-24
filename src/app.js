@@ -33,6 +33,7 @@ class AppCommon {
 	urlParam(name){
 		try {
 			const results = new RegExp('[\?&]' + name + '=([^&#]*)').exec(window.location.href);
+			if (!results) return 0;
 			return decodeURIComponent(results[1].replace(/\+/g, " ")) || 0;
 		} catch (e) {
 			return 0;
@@ -77,6 +78,10 @@ class AppClass extends AppCommon {
 
 	index_mode = "";
 
+	index_query = "";
+
+	index_offset = 0;
+
 	cached_urls = [];
 
 	version = "UNKNOWN";
@@ -106,6 +111,8 @@ class AppClass extends AppCommon {
 
 		this.initNightMode();
 		this.initCommonEventHandlers();
+
+		this.populateList();
 
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker.addEventListener('message', (event) => {
@@ -158,6 +165,12 @@ class AppClass extends AppCommon {
 		$(".logout_link").on('click', () => {
 			this.logout();
 		});
+
+		$(".download_all_link").on('click', (e) => {
+			e.preventDefault();
+			this.getAll();
+		});
+
 	}
 
 	logout() {
@@ -174,7 +187,7 @@ class AppClass extends AppCommon {
 			const data = await $.post("backend.php", {op: 'getinfo', id: bookId});
 			const comment = data.comment ? data.comment : 'No description available';
 
-			$("#summary-modal .modal-title").html(data.title);
+			$("#summary-modal .modal-title").text(data.title);
 			$("#summary-modal .book-summary").html(comment);
 
 			$("#summary-modal").modal();
@@ -183,7 +196,7 @@ class AppClass extends AppCommon {
 			const data = await localforage.getItem("epube-book." + bookId);
 			const comment = data.comment ? data.comment : 'No description available';
 
-			$("#summary-modal .modal-title").html(data.title);
+			$("#summary-modal .modal-title").text(data.title);
 			$("#summary-modal .book-summary").html(comment);
 
 			$("#summary-modal").modal();
@@ -204,7 +217,7 @@ class AppClass extends AppCommon {
 
 						img.attr("src", null);
 					})
-					.attr("src", e.attr('data-cover-link'));
+					.attr("src", e.attr('data-cover-link') ?? "");
 			}
 		});
 	}
@@ -279,10 +292,6 @@ class AppClass extends AppCommon {
 		}
 	}
 
-	appCheckOffline() {
-		EpubeApp.setOffline(!this.isOnline);
-	}
-
 	updateOfflinePrompts() {
 		const elems = $(".offline_dropitem");
 
@@ -337,7 +346,7 @@ class AppClass extends AppCommon {
 		if (query)
 			$(".search_query").val(query);
 
-		this.populateList();
+		this.populateOfflineList();
 	}
 
 	get(bookId, callback) {
@@ -415,8 +424,8 @@ class AppClass extends AppCommon {
 		if (confirm("Download all books on this page?")) {
 
 			$(".row > div").each((i, row) => {
-				const bookId = $(row).attr("id").replace("cell-", "");
-				const dropitem = $(row).find(".offline_dropitem")[0];
+				const bookId = ($(row).attr("id") ?? "").replace("cell-", "");
+				const dropitem = $(row).find(".offline_dropitem")[0] ?? null;
 
 				if (bookId) {
 					const cacheId = 'epube-book.' + bookId;
@@ -466,12 +475,150 @@ class AppClass extends AppCommon {
 		}
 	}
 
+	populateList() {
+		const params = new URLSearchParams({
+			op: "list",
+			mode: this.index_mode,
+			query: this.index_query,
+			offset: String(this.index_offset),
+			limit: String(60),
+		});
+
+		$.get("backend.php?" + params.toString()).done((data) => {
+			const books = $("#books_container");
+			books.html("");
+
+			if (data.books && data.books.length > 0) {
+				data.books.forEach((book) => {
+					const thumb_class = book.is_read ? "read" : "";
+					const title_class = book.in_progress ? "in_progress" : "";
+					const fav_attr = book.is_fav ? "1" : "0";
+					const fav_prompt = book.is_fav ? "Remove from favorites" : "Add to favorites";
+
+					const series_html = book.series_name ?
+						`<div><a title="${this.escapeHtml(book.series_full)}" href="${this.escapeHtml(book.series_link)}">${this.escapeHtml(book.series_full)}</a></div>` :
+						"";
+
+					const author_link = book.author_sort ?
+						`?${new URLSearchParams({query: book.author_sort}).toString()}` :
+						"";
+
+					const download_html = book.download_formats
+						.map((fmt) => {
+							const label_class = fmt.format === "EPUB" ? "label-success" : "label-primary";
+							return `<li><a target="_blank" href="backend.php?op=download&id=${fmt.id}">Download: <span class="label ${label_class}">${fmt.format}</span></a></li>`;
+						})
+						.join("");
+
+					const cell = $(`<div class="col-xxs-6 col-xs-3 col-sm-3 col-md-2" id="cell-${book.id}">
+						${book.read_link ?
+							`<a class="thumbnail ${thumb_class}" href="${book.read_link}">` :
+							`<span class="thumbnail ${thumb_class}">`}
+							<img style="display : none" data-book-id="${book.id}" data-cover-link="${book.cover_link}">
+						${book.read_link ? "</a>" : "</span>"}
+						<div class="caption">
+							<div title="${this.escapeHtml(book.title)}" class="${title_class}">
+								${book.read_link ?
+									`<a href="${book.read_link}">${this.escapeHtml(book.title)}</a>` :
+									this.escapeHtml(book.title)}
+							</div>
+							${series_html}
+							<div><a title="${this.escapeHtml(book.author_sort)}" href="${this.escapeHtml(author_link)}">${this.escapeHtml(book.author_sort)}</a></div>
+						</div>
+						<div class="dropdown" style="white-space : nowrap">
+							<a href="#" data-toggle="dropdown" role="button">More...<span class="caret"></span></a>
+							<ul class="dropdown-menu" aria-labelledby="dLabel">
+								<li><a href="#" class="summary_link" data-book-id="${book.id}">Summary</a></li>
+								<li><a href="#" class="fav_item" data-is-fav="${fav_attr}" data-book-id="${book.id}">${fav_prompt}</a></li>
+								${book.epub_id ? `<li><a href="#" data-book-id="${book.id}" class="offline_dropitem"></a></li><li class="divider"></li>` : ""}
+								${download_html}
+							</ul>
+						</div>
+					</div>`);
+
+					books.append(cell);
+				});
+
+				this.showCovers();
+				this.updateOfflinePrompts();
+
+				$(".summary_link").on('click', (e) => {
+					e.preventDefault();
+					this.showSummary(e.currentTarget);
+				});
+
+				$(".fav_item").on('click', (e) => {
+					e.preventDefault();
+					this.toggleFavorite(e.currentTarget);
+				});
+
+				$(".offline_dropitem").on('click', async (e) => {
+					e.preventDefault();
+					const bookId = e.currentTarget.getAttribute("data-book-id");
+					const cacheId = "epube-book." + bookId;
+					const book = await localforage.getItem(cacheId);
+
+					if (book) {
+						this.remove(bookId, () => {
+							this.updateOfflinePrompt(e.currentTarget);
+						});
+					} else {
+						this.get(bookId, () => {
+							this.updateOfflinePrompt(e.currentTarget);
+						});
+					}
+				});
+			}
+
+			this.updateIndexPagination(data);
+		});
+	}
+
+	updateIndexPagination(data) {
+		const prevLi = $(".pager .previous");
+		const nextLi = $(".pager .next");
+
+		const prevParams = new URLSearchParams({
+			mode: this.index_mode,
+			query: this.index_query,
+			offset: String(this.index_offset - 60),
+		});
+		const nextParams = new URLSearchParams({
+			mode: this.index_mode,
+			query: this.index_query,
+			offset: String(this.index_offset + 60),
+		});
+
+		if (this.index_offset > 0) {
+			prevLi.removeClass("disabled");
+			prevLi.find("a").attr("href", "?" + prevParams.toString());
+		} else {
+			prevLi.addClass("disabled");
+			prevLi.find("a").attr("href", "#");
+		}
+
+		if (data.books && data.books.length >= 60) {
+			nextLi.removeClass("disabled");
+			nextLi.find("a").attr("href", "?" + nextParams.toString());
+		} else {
+			nextLi.addClass("disabled");
+			nextLi.find("a").attr("href", "#");
+		}
+	}
+
+	escapeHtml(str) {
+		if (!str) return "";
+		const div = document.createElement("div");
+		div.appendChild(document.createTextNode(str));
+		return div.innerHTML;
+	}
+
 	async search() {
 		const query = $(".search_query").val();
 
 		await localforage.setItem("epube.search-query", query);
 
-		this.populateList();
+		this.populateOfflineList();
 
 		return false;
 	}
@@ -489,11 +636,11 @@ class AppClass extends AppCommon {
 
 			await Promise.all(promises);
 
-			this.populateList();
+			this.populateOfflineList();
 		}
 	}
 
-	populateList() {
+	populateOfflineList() {
 		let query = this.urlParam("query");
 
 		if (query) query = String(query).toLowerCase();
@@ -501,7 +648,7 @@ class AppClass extends AppCommon {
 		const books = $("#books_container");
 		books.html("");
 
-		localforage.iterate(function(value, key/*, i*/) {
+		localforage.iterate((value, key/*, i*/) => {
 			if (key.match(/epube-book\.\d{1,}$/)) {
 
 				Promise.all([
@@ -509,7 +656,7 @@ class AppClass extends AppCommon {
 					localforage.getItem(key + ".cover"),
 					localforage.getItem(key + ".lastread"),
 					localforage.getItem(key + ".book")
-				]).then(function(results) {
+				]).then((results) => {
 
 					if (results[0] && results[3]) {
 						const info = results[0];
@@ -522,7 +669,6 @@ class AppClass extends AppCommon {
 
 							if (!match) return;
 						}
-
 
 						let cover = "";
 
@@ -545,22 +691,32 @@ class AppClass extends AppCommon {
 						const series_link = info.series_name ? `<div><a class="series_link" href="#">${info.series_name + " [" + info.series_index + "]"}</a></div>` : "";
 
 						const cell = $(`<div class="col-xxs-6 col-xs-4 col-sm-3 col-md-2" id="cell-${info.id}">
-						<a class="thumbnail ${thumb_class}" href="read.html?id=${info.epub_id}&b=${info.id}">
-							<img style="display : none">
-						</a>
-						<div class="caption">
-							<div><a class="${title_class}" href="read.html?id=${info.epub_id}&b=${info.id}">${info.title}</a></div>
-							<div><a class="author_link" href="#">${info.author_sort}</a></div>
-							${series_link}
-						</div>
-						<div class="dropdown" style="white-space : nowrap">
-							<a href="#" data-toggle="dropdown" role="button">More...<span class="caret"></span></a>
-							<ul class="dropdown-menu">
-								<li><a href="#" data-book-id="${info.id}" onclick="return App.showSummary(this)">Summary</a></li>
-								<li><a href="#" data-book-id="${info.id}" onclick="App.removeFromList(this)">Remove offline data</a></li>
-							</ul>
-						</div>
-					</div>`);
+							<a class="thumbnail ${thumb_class}" href="read.html?id=${info.epub_id}&b=${info.id}">
+								<img style="display : none">
+							</a>
+							<div class="caption">
+								<div><a class="${title_class}" href="read.html?id=${info.epub_id}&b=${info.id}">${info.title}</a></div>
+								<div><a class="author_link" href="#">${info.author_sort}</a></div>
+								${series_link}
+							</div>
+							<div class="dropdown" style="white-space : nowrap">
+								<a href="#" data-toggle="dropdown" role="button">More...<span class="caret"></span></a>
+								<ul class="dropdown-menu">
+									<li><a href="#" class="offline_summary" data-book-id="${info.id}">Summary</a></li>
+									<li><a href="#" class="remove_offline_data" data-book-id="${info.id}">Remove offline data</a></li>
+								</ul>
+							</div>
+						</div>`);
+
+						$(cell).find(".offline_summary").on('click', (e) => {
+							e.preventDefault();
+							this.showSummary(e.currentTarget);
+						});
+
+						$(cell).find(".remove_offline_data").on('click', (e) => {
+							e.preventDefault();
+							this.removeFromList(e.currentTarget);
+						});
 
 						if (cover) {
 							cell.find("img")

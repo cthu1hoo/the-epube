@@ -59,8 +59,6 @@ done
 # - fatal error: could not open certificate file "/root/.postgresql/postgresql.crt": Permission denied
 chown -R app:app /root # /.postgresql
 
-cp ${SCRIPT_ROOT}/config.docker.php $DST_DIR/config.php
-
 if [ ! -z "${EPUBE_XDEBUG_ENABLED}" ]; then
 	if [ -z "${EPUBE_XDEBUG_HOST}" ]; then
 		export EPUBE_XDEBUG_HOST=$(ip ro sh 0/0 | cut -d " " -f 3)

@@ -1,10 +1,10 @@
 /.env
 /docker-compose.override.yml
 /.app_is_ready
-/config.php
 /lib/epub.js/.git
 /db/*.db
 /sessions/*
 .idea/*
 /node_modules
 /vendor/**/.git
+/.phpstan-tmp

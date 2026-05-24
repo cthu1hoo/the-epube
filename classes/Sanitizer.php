@@ -19,7 +19,6 @@ class Sanitizer {
 			$rel_parts['host'] = $parts['host'];
 			$rel_parts['scheme'] = $parts['scheme'];
 
-			/** @phpstan-ignore-next-line */
 			if (isset($rel_parts['path'])) {
 				if (strpos($rel_parts['path'], '/') !== 0)
 					$rel_parts['path'] = '/' . $rel_parts['path'];
@@ -47,6 +46,7 @@ class Sanitizer {
 		$entries = $xpath->query('(//a[@href]|//img[@src]|//source[@srcset|@src])');
 
 		foreach ($entries as $entry) {
+		/** @var DOMElement $entry */
 
 			if ($entry->hasAttribute('href')) {
 				$entry->setAttribute('href',
@@ -109,9 +109,12 @@ class Sanitizer {
 		$entries = $xpath->query('//*');
 
 		foreach ($entries as $entry) {
+		/** @var DOMElement $entry */
 			if (!in_array($entry->nodeName, $allowed_elements)) {
 				$entry->parentNode->removeChild($entry);
+				continue;
 			}
+
 
 			if ($entry->hasAttributes()) {
 				$attrs_to_remove = array();

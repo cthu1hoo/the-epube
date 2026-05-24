@@ -1,8 +1,8 @@
 <?php
 	set_include_path(__DIR__ . "/include" . PATH_SEPARATOR . get_include_path());
 
-	require_once "common.php";
-	require_once "sessions.php";
+	require_once __DIR__ . "/include/common.php";
+	require_once __DIR__ . "/include/sessions.php";
 
 	use Jumbojett\OpenIDConnectClient;
 
@@ -106,10 +106,6 @@
 		<link rel="manifest" href="manifest.json">
 		<meta name="mobile-web-app-capable" content="yes">
 		<script type="text/javascript">
-			function oidc_login() {
-				window.location.href = '?op=perform-oidc-login';
-				return false;
-			}
 
 			function apply_night_mode(is_night) {
 				console.log("night mode changed to", is_night);
@@ -130,6 +126,11 @@
 
 			$(document).ready(function() {
 					/* global EpubeApp */
+
+					$(".oidc_login_btn").on("click", (e) => {
+						e.preventDefault();
+						window.location.href = '?op=perform-oidc-login';
+					});
 
 					if (typeof EpubeApp != "undefined") {
 						EpubeApp.setPage("PAGE_LOGIN");
@@ -165,7 +166,7 @@
 				</div>
 				<button type="submit" class="btn btn-primary">Log in</button>
 				<?php if (Config::get(Config::OIDC_URL) != "") { ?>
-					<button type="submit" onclick="return oidc_login()" class="btn btn-default">Log in with <?= Config::get(Config::OIDC_NAME) ?></button>
+					<button type="submit" class="oidc_login_btn btn btn-default">Log in with <?= Config::get(Config::OIDC_NAME) ?></button>
 				<?php } ?>
 			</form>
 		</div>

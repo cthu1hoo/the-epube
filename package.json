@@ -5,11 +5,15 @@
   "scripts": {
     "build": "node build.js",
     "watch": "node build.js --watch",
-    "eslint": "npx eslint src"
+    "eslint": "npx eslint src",
+    "autoload": "composer dump-autoload --optimize",
+    "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze ."
   },
   "description": "",
   "devDependencies": {
+    "@types/bootstrap": "^3.4.0",
     "@types/jquery": "^4.0.0",
+    "@types/node": "^25.9.1",
     "chokidar": "^3.6.0",
     "cssnano": "^5.1.15",
     "esbuild": "^0.28.0",
@@ -17,10 +21,11 @@
     "eslint-formatter-gitlab": "^5.1.0",
     "glob": "^13.0.6",
     "less": "^3.13.1",
-    "postcss": "^8.5.15"
+    "postcss": "^8.5.15",
+    "typescript": "^6.0.3",
+    "typescript-gitlab-format": "^1.3.0"
   },
   "dependencies": {
-    "epubjs": "^0.3.88",
     "jszip": "^3.6.0",
     "localforage": "^1.9.0"
   }

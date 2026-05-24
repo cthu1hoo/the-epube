@@ -230,7 +230,12 @@ class ReaderClass extends AppCommon {
 				console.log('bookinfo saved');
 
 			} catch (e) {
-				$(".loading-message").html(`Unable to load book info.<br/><small>${e.responseText}</small>`);
+				// @type {NetworkError}
+				const err = /** @type {*} */(e);
+
+				console.error(err);
+
+				$(".loading-message").html(`Unable to load book info.<br/><small>${err.responseText}</small>`);
 				return;
 			}
 		}
@@ -290,7 +295,7 @@ class ReaderClass extends AppCommon {
 			await this.book.open(book_data);
 		} catch (e) {
 			console.error(e);
-			$(".loading-message").html("Unable to open book.<br/><small>" + e.message + "</small>");
+			$(".loading-message").html(`Unable to open book.<br/><small>${e instanceof Error ? e.message: e}</small>`);
 			return;
 		}
 
@@ -493,7 +498,8 @@ class ReaderClass extends AppCommon {
 
 			// get our stuff from resource loader and inject into iframe content
 
-			const base_url = window.location.href.match(/^.*\//)[0];
+			const match = window.location.href.match(/^.*\//);
+			const base_url = match ? match[0] : window.location.href;
 
 			$(contents.document.head)
 				.append($("<style type='text/css'>")
@@ -525,9 +531,9 @@ class ReaderClass extends AppCommon {
 
 			$(contents.window).on("wheel", async (evt) => {
 				if (await localforage.getItem("epube.enable-wheel")) {
-					if (evt.originalEvent.deltaY > 0) {
+					if ((evt.originalEvent?.deltaY ?? 0) > 0) {
 						this.nextPage();
-					} else if (evt.originalEvent.deltaY < 0) {
+					} else if ((evt.originalEvent?.deltaY ?? 0) < 0) {
 						this.prevPage();
 					}
 				}
@@ -1181,8 +1187,9 @@ class ReaderClass extends AppCommon {
 
 		if (typeof EpubeApp != "undefined") {
 			window.setTimeout(function() {
-				const bg_color = window.getComputedStyle(document.querySelector("body"), null)
-					.getPropertyValue("background-color");
+				const body = document.querySelector("body");
+				const bg_color = body ? window.getComputedStyle(body, null)
+					.getPropertyValue("background-color") : "";
 
 				let match = bg_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
 
@@ -1192,8 +1199,9 @@ class ReaderClass extends AppCommon {
 					EpubeApp.setStatusBarColor(parseInt(match[1]), parseInt(match[2]), parseInt(match[3]));
 				}
 
-				const accent_color = window.getComputedStyle(document.querySelector(".header .title"), null)
-					.getPropertyValue("color");
+				const title = document.querySelector(".header .title");
+				const accent_color = title ? window.getComputedStyle(title, null)
+					.getPropertyValue("color") : "";
 
 				match = accent_color.match(/rgb\((\d{1,}), (\d{1,}), (\d{1,})\)/);
 
@@ -1255,7 +1263,10 @@ class ReaderClass extends AppCommon {
 
 		if (this.book && this.book.rendition)
 			this.book.rendition.getContents().forEach((rendition) => {
-				width += parseInt(rendition.window.getComputedStyle(rendition.document.querySelector('body')).getPropertyValue('padding-left'));
+				const body = rendition.document.querySelector('body');
+
+				if (body)
+					width += parseInt(rendition.window.getComputedStyle(body).getPropertyValue('padding-left'));
 			});
 
 		console.log(`resizing side columns to ${width} px`);
@@ -1348,46 +1359,58 @@ class ReaderClass extends AppCommon {
 				if (callback) callback();
 			}
 		} catch (e) {
-			console.error(e);
+			// @type {NetworkError}
+			const err = /** @type {*} */(e);
 
-			$(".dict_result").html(`Network error while looking up word: ${e.responseText}.`);
+			console.error(err);
+
+			$(".dict_result").html(`Network error while looking up word: ${err.responseText}.`);
 		}
 	}
 
-	search() {
+	/**
+	 * @returns {Promise<void>}
+	 */
+	async search() {
 		const query = $(".search_input").val();
 		const list = $(".search_results");
 
 		list.html("");
 
-		if (query) {
-			list.html("<li>Loading, please wait...</li>");
+		if (!query) return;
 
-			/* eslint-disable prefer-spread */
-			Promise.all(
-				this.book.spine.spineItems.map(
-					(item) => item.load(this.book.load.bind(this.book))
-						// @ts-ignore TODO something wrong with the types (?)
-						.then(item.find.bind(item, query))
-						.finally(item.unload.bind(item)))
-			)
-				.then((results) => Promise.resolve([].concat.apply([], results)))
-				.then((results) => {
-					list.html("");
+		list.html("<li>Loading, please wait...</li>");
 
-					$.each(results, (i, row) => {
-						const a = $("<a>")
-							.attr('href', '#')
-							.html("<b class='pull-right'>" + this.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
-							.attr('data-cfi', row.cfi)
-							.attr('data-id', row.id)
-							.on('click', () => {
-								this.book.rendition.display(a.attr('data-cfi'));
-							});
+		try {
+			const searchResults = await Promise.all(
+				this.book.spine.spineItems.map(async (item) => {
+					try {
+						await item.load(this.book.load.bind(this.book));
+						const results = await item.find(`${query}`);
+						return results;
+					} finally {
+						await item.unload();
+					}
+				})
+			);
 
-						list.append($("<li>").append(a));
+			list.html("");
+
+			searchResults.flat().forEach((row) => {
+				console.log('sr', row);
+
+				const a = $("<a>")
+					.attr('href', '#')
+					.html(`<b class='pull-right'>${this.book.locations.locationFromCfi(row.cfi)}</b>${row.excerpt}`)
+					.attr('data-cfi', row.cfi)
+					.on('click', () => {
+						this.book.rendition.display($(a).attr('data-cfi'));
 					});
-				});
+
+				list.append($("<li>").append(a));
+			});
+		} catch (e) {
+			console.error('Search failed:', e);
 		}
 	}
 
@@ -1579,10 +1602,13 @@ class ReaderClass extends AppCommon {
 	}
 
 	/**
-	 * @param {string} a
-	 * @param {string} b
+	 * @param {?string} a
+	 * @param {?string} b
 	 */
 	calculateCfiDelta(a, b) {
+		if (!a || !b)
+			return -1;
+
 		// @ts-ignore
 		const acfi = new ePub.CFI(a);
 		// @ts-ignore
@@ -1635,7 +1661,7 @@ class ReaderClass extends AppCommon {
 			}
 
 			try {
-				const delta = this.calculateCfiDelta(cfi, moved_to);
+				const delta = this.calculateCfiDelta(cfi, moved_to ?? null);
 
 				console.log(`opened cfi ${moved_to} expected ${cfi}; delta: ${delta}`);
 
