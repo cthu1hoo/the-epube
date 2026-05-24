@@ -6,7 +6,8 @@
     "build": "node build.js",
     "watch": "node build.js --watch",
     "eslint": "npx eslint src",
-    "autoload": "composer dump-autoload --optimize"
+    "autoload": "composer dump-autoload --optimize",
+	 "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze ."
   },
   "description": "",
   "devDependencies": {

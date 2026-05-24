@@ -1,10 +1,6 @@
 #!/bin/sh
 
-export PHP_IMAGE=registry.fakecake.org/infra/php8.4-alpine3.22
-
-docker run --rm -v $(pwd):/app \
-	--workdir /app ${PHP_IMAGE} \
-	php84 -d memory_limit=-1 ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
+./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
 
 echo All done, RC=$?.
 
@@ -13,9 +9,7 @@ while true; do
 		(
 			MODIFIED=$(git ls-files -m | grep .php)
 
-			docker run --rm -v $(pwd):/app -v /tmp/phpstan:/tmp/phpstan \
-				--workdir /app ${PHP_IMAGE} \
-				php84 -d memory_limit=-1 ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
+			./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
 
 			echo All done, RC=$?.
 		)
