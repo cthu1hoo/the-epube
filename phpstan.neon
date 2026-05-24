@@ -11,7 +11,6 @@ parameters:
           - vendor/*
    excludePaths:
       - node_modules/*
-      - vendor/**/tests/*
-      - vendor/**/test/*
+      - vendor/**/*
    paths:
       - .
