@@ -33,9 +33,77 @@ class ReaderClass extends AppCommon {
 	 */
 	book;
 
+	/** @type {SwipeState} */
+	_swipeState = {
+		active: false,
+		startX: 0,
+		startY: 0,
+		startTime: 0,
+		direction: null,
+	};
+
+	/** @type {SwipeConfig} */
+	_swipeConfig = {
+		minDistance: 50,		   // px — minimum horizontal travel to count as swipe
+		velocityThreshold: 0.3,	// px/ms — minimum swipe speed
+		verticalDistanceThreshold: 80, // px — vertical movement before cancelling
+	};
+
+	onTouchStart(evt) {
+		const touch = evt.touches[0] || evt.changedTouches[0];
+
+		this._swipeState = {
+			active: true,
+			startX: touch.clientX,
+			startY: touch.clientY,
+			startTime: Date.now(),
+			direction: evt.target.id == "right" ? 'left' : 'right',
+		};
+	}
+
+	onTouchEnd(evt) {
+		if (!this._swipeState.active) return;
+
+		const touch = evt.changedTouches[0] || evt.changedTouches[evt.changedTouches.length - 1];
+		const deltaX = touch.clientX - this._swipeState.startX;
+		const deltaTime = Date.now() - this._swipeState.startTime;
+
+		const velocity = deltaTime > 0 ? Math.abs(deltaX) / deltaTime : 0;
+
+		const isSwipe = Math.abs(deltaX) >= this._swipeConfig.minDistance && velocity >= this._swipeConfig.velocityThreshold;
+		const isLeft = this._swipeState.direction == "left";
+
+		const directionMatches = isLeft ? deltaX < 0 : deltaX > 0;
+
+		if (isSwipe && directionMatches) {
+			evt.preventDefault();
+			evt.stopPropagation();
+
+			if (isLeft) {
+				this.nextPage();
+			} else {
+				this.prevPage();
+			}
+		}
+	}
+
+	onTouchMove(evt) {
+		if (!this._swipeState.active) return;
+
+		const touch = evt.touches[0] || evt.changedTouches[0];
+		const deltaY = Math.abs(touch.clientY - this._swipeState.startY);
+
+		// Cancel if too much vertical movement
+		if (deltaY > this._swipeConfig.verticalDistanceThreshold) {
+			this._swipeState.active = false;
+			return;
+		}
+	}
+
 	async init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
+		/** global setupCsrfPrefilter */
 		setupCsrfPrefilter(this.csrf_token);
 
 		$(document).on("keyup", (e) => {
@@ -60,6 +128,18 @@ class ReaderClass extends AppCommon {
 
 		$("#right").on("mouseup", () => {
 			this.nextPage();
+		});
+
+		$("#left, #right").on("touchstart", (evt) => {
+			this.onTouchStart(evt);
+		});
+
+		$("#left, #right").on("touchmove", (evt) => {
+			this.onTouchMove(evt);
+		});
+
+		$("#left, #right").on("touchend", (evt) => {
+			this.onTouchEnd(evt);
 		});
 
 		this.loader = new ReaderLoader();
@@ -122,9 +202,6 @@ class ReaderClass extends AppCommon {
 		}
 
 		this.applyTheme();
-
-		// Activate swipe navigation (overlay is ready as soon as #reader exists in DOM)
-		activateSwipeNavigation(this);
 
 		const bookinfo = await localforage.getItem(this.cacheId());
 
@@ -450,23 +527,6 @@ class ReaderClass extends AppCommon {
 					}
 				}
 			});
-
-			// need to figure out how to do swipes safely (invisible overlay which passes text selection?)
-
-			/* if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
-					$(window).on("swipeleft", function() {
-						console.log('swipe left');
-
-						this.nextPage();
-					});
-
-					$(window).on("swiperight", function() {
-						console.log('swipe right');
-
-						this.prevPage();
-					});
-			} */
-
 		});
 
 		rendition.on("keyup", (e) => {
