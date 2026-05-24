@@ -33,6 +33,7 @@ class AppCommon {
 	urlParam(name){
 		try {
 			const results = new RegExp('[\?&]' + name + '=([^&#]*)').exec(window.location.href);
+			if (!results) return 0;
 			return decodeURIComponent(results[1].replace(/\+/g, " ")) || 0;
 		} catch (e) {
 			return 0;
