@@ -2,7 +2,7 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $ */
+/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $, setupCsrfPrefilter */
 
 const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_FONT_FAMILY = "Arial";
@@ -12,7 +12,7 @@ const MIN_LENGTH_TO_JUSTIFY = 32; /* characters */
 const LOCATION_DIVISOR = 10;
 const PAGE_RESET_PROGRESS = -1;
 
-/* exported ReaderClass */
+/* eslint-disable-next-line no-unused-vars */
 class ReaderClass extends AppCommon {
 	csrf_token = "";
 
@@ -33,26 +33,85 @@ class ReaderClass extends AppCommon {
 	 */
 	book;
 
+	/** @type {SwipeState} */
+	_swipeState = {
+		active: false,
+		startX: 0,
+		startY: 0,
+		startTime: 0,
+		direction: null,
+	};
+
+	/** @type {SwipeConfig} */
+	_swipeConfig = {
+		minDistance: 50,		   // px — minimum horizontal travel to count as swipe
+		velocityThreshold: 0.3,	// px/ms — minimum swipe speed
+		verticalDistanceThreshold: 80, // px — vertical movement before cancelling
+	};
+
+	constructor() {
+		super();
+
+		this.book = new ePub.Book();
+		this.loader = new ReaderLoader();
+	}
+
+	onTouchStart(evt) {
+		const touch = evt.touches[0] || evt.changedTouches[0];
+
+		this._swipeState = {
+			active: true,
+			startX: touch.clientX,
+			startY: touch.clientY,
+			startTime: Date.now(),
+			direction: evt.target.id == "right" ? 'left' : 'right',
+		};
+	}
+
+	onTouchEnd(evt) {
+		if (!this._swipeState.active) return;
+
+		const touch = evt.changedTouches[0] || evt.changedTouches[evt.changedTouches.length - 1];
+		const deltaX = touch.clientX - this._swipeState.startX;
+		const deltaTime = Date.now() - this._swipeState.startTime;
+
+		const velocity = deltaTime > 0 ? Math.abs(deltaX) / deltaTime : 0;
+
+		const isSwipe = Math.abs(deltaX) >= this._swipeConfig.minDistance && velocity >= this._swipeConfig.velocityThreshold;
+		const isLeft = this._swipeState.direction == "left";
+
+		const directionMatches = isLeft ? deltaX < 0 : deltaX > 0;
+
+		if (isSwipe && directionMatches) {
+			evt.preventDefault();
+			evt.stopPropagation();
+
+			if (isLeft) {
+				this.nextPage();
+			} else {
+				this.prevPage();
+			}
+		}
+	}
+
+	onTouchMove(evt) {
+		if (!this._swipeState.active) return;
+
+		const touch = evt.touches[0] || evt.changedTouches[0];
+		const deltaY = Math.abs(touch.clientY - this._swipeState.startY);
+
+		// Cancel if too much vertical movement
+		if (deltaY > this._swipeConfig.verticalDistanceThreshold) {
+			this._swipeState.active = false;
+			return;
+		}
+	}
+
 	async init() {
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
-		console.log('setting prefilter for token', this.csrf_token);
-
-		$.ajaxPrefilter((options, originalOptions/*, jqXHR*/) => {
-
-			if (originalOptions.type !== 'post' || options.type !== 'post') {
-				return;
-			}
-
-			const datatype = typeof originalOptions.data;
-
-			if (datatype == 'object')
-				options.data = $.param($.extend(originalOptions.data, {"csrf_token": this.csrf_token}));
-			else if (datatype == 'string')
-				options.data = originalOptions.data + "&csrf_token=" + encodeURIComponent(this.csrf_token);
-
-			console.log('>>>', options);
-		});
+		/** global setupCsrfPrefilter */
+		setupCsrfPrefilter(this.csrf_token);
 
 		$(document).on("keyup", (e) => {
 			this.hotkeyHandler(e);
@@ -78,7 +137,17 @@ class ReaderClass extends AppCommon {
 			this.nextPage();
 		});
 
-		this.loader = new ReaderLoader();
+		$("#left, #right").on("touchstart", (evt) => {
+			this.onTouchStart(evt);
+		});
+
+		$("#left, #right").on("touchmove", (evt) => {
+			this.onTouchMove(evt);
+		});
+
+		$("#left, #right").on("touchend", (evt) => {
+			this.onTouchEnd(evt);
+		});
 
 		const load_failed = await this.loader.init();
 
@@ -215,7 +284,7 @@ class ReaderClass extends AppCommon {
 	}
 
 	async openBookData(book_data) {
-		this.book = new ePub.Book();
+		//this.book = new ePub.Book();
 
 		try {
 			await this.book.open(book_data);
@@ -463,23 +532,6 @@ class ReaderClass extends AppCommon {
 					}
 				}
 			});
-
-			// need to figure out how to do swipes safely (invisible overlay which passes text selection?)
-
-			/* if (typeof EpubeApp != "undefined" || Reader.isTouchDevice()) {
-					$(window).on("swipeleft", function() {
-						console.log('swipe left');
-
-						this.nextPage();
-					});
-
-					$(window).on("swiperight", function() {
-						console.log('swipe right');
-
-						this.prevPage();
-					});
-			} */
-
 		});
 
 		rendition.on("keyup", (e) => {

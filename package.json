@@ -4,10 +4,12 @@
   "license": "GPL-3.0",
   "scripts": {
     "build": "node build.js",
-    "watch": "node build.js --watch"
+    "watch": "node build.js --watch",
+    "eslint": "npx eslint src"
   },
   "description": "",
   "devDependencies": {
+    "@types/jquery": "^4.0.0",
     "chokidar": "^3.6.0",
     "cssnano": "^5.1.15",
     "esbuild": "^0.28.0",

@@ -2,7 +2,7 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, $ */
+/* global localforage, EpubeApp, $, setupCsrfPrefilter */
 
 class Cookie {
 	static set(name, value, lifetime) {
@@ -71,7 +71,7 @@ class AppCommon {
 	}
 }
 
-/* exported AppClass */
+/* eslint-disable-next-line no-unused-vars */
 class AppClass extends AppCommon {
 	_dl_progress_timeout;
 
@@ -90,23 +90,7 @@ class AppClass extends AppCommon {
 
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
-		console.log('setting prefilter for token', this.csrf_token);
-
-		/* eslint-disable no-unused-vars */
-		$.ajaxPrefilter((options, originalOptions, jqXHR) => {
-			if (originalOptions.type !== 'post' || options.type !== 'post') {
-				return;
-			}
-
-			const datatype = typeof originalOptions.data;
-
-			if (datatype == 'object')
-				options.data = $.param($.extend(originalOptions.data, {"csrf_token": this.csrf_token}));
-			else if (datatype == 'string')
-				options.data = originalOptions.data + "&csrf_token=" + encodeURIComponent(this.csrf_token);
-
-			console.log('>>>', options);
-		});
+		setupCsrfPrefilter(this.csrf_token);
 
 		if (typeof EpubeApp != "undefined") {
 			$(".navbar").hide();
