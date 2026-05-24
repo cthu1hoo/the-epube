@@ -1,6 +1,6 @@
 <?php
 
-class AuthMiddleware implements MiddlewareInterface
+class CsrfMiddleware implements MiddlewareInterface
 {
     /** @var array<string> */
     private array $csrfIgnore = [

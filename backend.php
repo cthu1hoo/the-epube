@@ -24,7 +24,7 @@
 	$op = $_REQUEST["op"] ?? "";
 
 	$router = new Router();
-	$router->addMiddleware(new AuthMiddleware());
+	$router->addMiddleware(new CsrfMiddleware());
 
 	$router->addRoute("cover", new \Handler\CoverHandler());
 	$router->addRoute("getinfo", new \Handler\GetinfoHandler());
