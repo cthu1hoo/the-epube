@@ -28,6 +28,7 @@
 
 	$router->addRoute("cover", new \Handler\CoverHandler());
 	$router->addRoute("getinfo", new \Handler\GetinfoHandler());
+	$router->addRoute("list", new \Handler\ListHandler());
 	$router->addRoute("togglefav", new \Handler\TogglefavHandler());
 	$router->addRoute("download", new \Handler\DownloadHandler());
 	$router->addRoute("getpagination", new \Handler\GetpaginationHandler());
