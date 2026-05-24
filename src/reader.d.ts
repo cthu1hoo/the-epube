@@ -6,7 +6,7 @@ declare var hyphenationPatternsEnUs: any;
 declare var hyphenationPatternsRu: any;
 
 declare interface HTMLElement { checked: boolean }
-declare interface Event { deltaY: Number, deltaX: Number }
+declare interface Event { deltaY: number, deltaX: number }
 declare interface Node { data: string }
 
 declare type SwipeState = {
