@@ -204,7 +204,7 @@ class AppClass extends AppCommon {
 
 						img.attr("src", null);
 					})
-					.attr("src", e.attr('data-cover-link'));
+					.attr("src", e.attr('data-cover-link') ?? "");
 			}
 		});
 	}

@@ -1587,10 +1587,13 @@ class ReaderClass extends AppCommon {
 	}
 
 	/**
-	 * @param {string} a
-	 * @param {string} b
+	 * @param {?string} a
+	 * @param {?string} b
 	 */
 	calculateCfiDelta(a, b) {
+		if (!a || !b)
+			return -1;
+
 		// @ts-ignore
 		const acfi = new ePub.CFI(a);
 		// @ts-ignore
@@ -1643,7 +1646,7 @@ class ReaderClass extends AppCommon {
 			}
 
 			try {
-				const delta = this.calculateCfiDelta(cfi, moved_to);
+				const delta = this.calculateCfiDelta(cfi, moved_to ?? null);
 
 				console.log(`opened cfi ${moved_to} expected ${cfi}; delta: ${delta}`);
 
