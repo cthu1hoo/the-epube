@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "noEmit": true,
+    "types": ["jquery", "localforage"]
+  },
+  "include": ["src/**/*"]
+}
