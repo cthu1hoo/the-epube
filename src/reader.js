@@ -123,6 +123,9 @@ class ReaderClass extends AppCommon {
 
 		this.applyTheme();
 
+		// Activate swipe navigation (overlay is ready as soon as #reader exists in DOM)
+		activateSwipeNavigation(this);
+
 		const bookinfo = await localforage.getItem(this.cacheId());
 
 		if (!bookinfo) {
