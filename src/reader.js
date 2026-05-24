@@ -1368,40 +1368,49 @@ class ReaderClass extends AppCommon {
 		}
 	}
 
-	search() {
+	/**
+	 * @returns {Promise<void>}
+	 */
+	async search() {
 		const query = $(".search_input").val();
 		const list = $(".search_results");
 
 		list.html("");
 
-		if (query) {
-			list.html("<li>Loading, please wait...</li>");
+		if (!query) return;
 
-			/* eslint-disable prefer-spread */
-			Promise.all(
-				this.book.spine.spineItems.map(
-					(item) => item.load(this.book.load.bind(this.book))
-						// @ts-ignore TODO something wrong with the types (?)
-						.then(item.find.bind(item, query))
-						.finally(item.unload.bind(item)))
-			)
-				.then((results) => Promise.resolve([].concat.apply([], results)))
-				.then((/** @type {Array<{cfi: string, excerpt: string, id: string}>} */ results) => {
-					list.html("");
+		list.html("<li>Loading, please wait...</li>");
 
-					$.each(results, (i, /** @type {{cfi: string, excerpt: string, id: string}} */ row) => {
-						const a = $("<a>")
-							.attr('href', '#')
-							.html("<b class='pull-right'>" + this.book.locations.locationFromCfi(row.cfi) + "</b>" + row.excerpt)
-							.attr('data-cfi', row.cfi)
-							.attr('data-id', row.id)
-							.on('click', () => {
-								this.book.rendition.display(a.attr('data-cfi'));
-							});
+		try {
+			const searchResults = await Promise.all(
+				this.book.spine.spineItems.map(async (item) => {
+					try {
+						await item.load(this.book.load.bind(this.book));
+						const results = await item.find(`${query}`);
+						return results;
+					} finally {
+						await item.unload();
+					}
+				})
+			);
 
-						list.append($("<li>").append(a));
+			list.html("");
+
+			searchResults.flat().forEach((row) => {
+				console.log('sr', row);
+
+				const a = $("<a>")
+					.attr('href', '#')
+					.html(`<b class='pull-right'>${this.book.locations.locationFromCfi(row.cfi)}</b>${row.excerpt}`)
+					.attr('data-cfi', row.cfi)
+					.on('click', () => {
+						this.book.rendition.display($(a).attr('data-cfi'));
 					});
-				});
+
+				list.append($("<li>").append(a));
+			});
+		} catch (e) {
+			console.error('Search failed:', e);
 		}
 	}
 
