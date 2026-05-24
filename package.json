@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.js",
     "watch": "node build.js --watch",
-    "eslint": "npx eslint src"
+    "eslint": "npx eslint src",
+    "autoload": "composer dump-autoload --optimize"
   },
   "description": "",
   "devDependencies": {
