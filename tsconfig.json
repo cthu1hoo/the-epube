@@ -4,7 +4,7 @@
     "checkJs": true,
     "noImplicitAny": false,
     "noEmit": true,
-    "types": ["jquery", "localforage", "epubjs"]
+    "types": ["bootstrap", "localforage", "epubjs", "node"]
   },
   "include": ["src/**/*"]
 }
