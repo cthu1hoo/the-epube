@@ -7,6 +7,7 @@ use Request;
 use RequestHandlerInterface;
 use Response;
 use PDO;
+use Sanitizer;
 
 class GetinfoHandler implements RequestHandlerInterface
 {
@@ -24,6 +25,8 @@ class GetinfoHandler implements RequestHandlerInterface
         $sth->execute([$id]);
 
         if ($row = $sth->fetch()) {
+			$row['comment'] = Sanitizer::sanitize($row['comment'] ?? "");
+
             return (new Response())->withBody(json_encode($row));
         }
 

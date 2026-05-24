@@ -142,7 +142,7 @@
 				</a></li>
 			<?php } ?>
 			<?php if ($mode == "favorites") { ?>
-				<li><a href="#" onclick="App.getAll()" title="Download all">
+				<li><a href="#" class="download_all_link" title="Download all">
 					<span class="glyphicon glyphicon-download-alt text-primary"></span> <span class='hidden-sm hidden-md hidden-lg'>Download all</span>
 				</a></li>
 			<?php } ?>
@@ -345,16 +345,16 @@
 							}
 						?>
 
-						<li><a href="#" onclick="return App.showSummary(this)"
+						<li><a href="#" class="summary_link"
 							data-book-id="<?= $line["id"] ?>">Summary</a></li>
 
-						<li><a href="#" onclick="return App.toggleFavorite(this)"
+						<li><a href="#" class="fav_item"
 							data-is-fav="<?= $fav_attr ?>"
-							class="fav_item" data-book-id="<?= $line["id"] ?>">
+							data-book-id="<?= $line["id"] ?>">
 							<?= $toggle_fav_prompt ?></a></li>
 
 						<?php if ($line["epub_id"]) { ?>
-						<li><a href="#" onclick=""
+						<li><a href="#"
 							data-book-id="<?= $line["id"] ?>" class="offline_dropitem"></a></li>
 						<li class="divider"></li>
 						<?php } ?>
