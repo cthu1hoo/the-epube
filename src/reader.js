@@ -530,9 +530,9 @@ class ReaderClass extends AppCommon {
 
 			$(contents.window).on("wheel", async (evt) => {
 				if (await localforage.getItem("epube.enable-wheel")) {
-					if (evt.originalEvent.deltaY > 0) {
+					if ((evt.originalEvent?.deltaY ?? 0) > 0) {
 						this.nextPage();
-					} else if (evt.originalEvent.deltaY < 0) {
+					} else if ((evt.originalEvent?.deltaY ?? 0) < 0) {
 						this.prevPage();
 					}
 				}
