@@ -7,7 +7,8 @@
     "watch": "node build.js --watch",
     "eslint": "npx eslint src",
     "autoload": "composer dump-autoload --optimize",
-    "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze ."
+    "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
+    "phpunit": "./vendor/bin/phpunit tests/"
   },
   "description": "",
   "devDependencies": {

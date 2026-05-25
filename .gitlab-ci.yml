@@ -25,6 +25,11 @@ include:
     ref: master
     file: .ci-update-helm-imagetag.yml
 
+phpunit:
+  extends: .phpunit
+  variables:
+    PHPUNIT_ARGS: --coverage-filter classes --coverage-filter include
+
 eslint:
   extends: .eslint
 
