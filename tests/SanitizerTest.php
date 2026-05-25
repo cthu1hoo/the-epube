@@ -489,16 +489,10 @@ final class SanitizerTest extends TestCase {
 		$this->assertEquals('http://example.com', $result);
 	}
 
-	// ---------------------------------------------------------------------------
-	// Sanitizer::resolve_redirects() — marked @group integration
-	// ---------------------------------------------------------------------------
-
-	/** @group integration */
 	public function test_resolve_redirects_no_redirect(): void {
 		$this->markTestSkipped('Network access not available in test environment');
 	}
 
-	/** @group integration */
 	public function test_resolve_redirects_too_many_redirects(): void {
 		$this->markTestSkipped('Network access not available in test environment');
 	}
