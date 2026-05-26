@@ -4,6 +4,7 @@
     "checkJs": true,
     "noImplicitAny": false,
     "noEmit": true,
+    "skipLibCheck": true,
     "types": ["bootstrap", "localforage", "node", "epub.js/types", "localforage"],
     "typeRoots": [
       "node_modules/@types",
