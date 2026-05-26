@@ -4,7 +4,7 @@ class CsrfMiddleware implements MiddlewareInterface
 {
 	/** @var array<string> */
 	private array $csrfIgnore = [
-		"cover", "download", "getpagination", "getlastread", "getinfo", "list"
+		"cover", "download", "getpagination", "getlastread", "getinfo", "list", "healthz"
 	];
 
 	public function process(Request $request, callable $next): Response
