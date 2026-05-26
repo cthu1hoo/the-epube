@@ -209,6 +209,7 @@ for i in $(seq 1 30); do
 done
 
 # curl -vsL "http://localhost:$PHP_PORT1/login.php?op=perform-login&user=test&password=test"
+# curl -vs "http://localhost:$PHP_PORT1/backend.php?op=list"
 
 # Step 5: Run PHPUnit
 log "Step 5/5: Running PHPUnit integration tests ..."

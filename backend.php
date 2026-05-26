@@ -1,10 +1,4 @@
 <?php
-	if (!isset($_COOKIE['epube_sid'])) {
-		header($_SERVER["SERVER_PROTOCOL"]." 401 Unauthorized");
-		echo "Unauthorized";
-		exit;
-	}
-
 	header("Content-type: text/json");
 
 	require_once __DIR__ . "/include/common.php";
@@ -14,12 +8,6 @@
 
 	define('STATIC_EXPIRES', 86400*14);
 	define('PAGE_RESET_PROGRESS', -1);
-
-	if (!validate_session()) {
-		header($_SERVER["SERVER_PROTOCOL"]." 401 Unauthorized");
-		echo "Unauthorized";
-		exit;
-	}
 
 	$op = $_REQUEST["op"] ?? "";
 

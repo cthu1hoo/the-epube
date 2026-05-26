@@ -30,6 +30,15 @@ class Router
             exit;
         }
 
+        // Check auth for handlers that require it
+        if ($handler instanceof AuthRequired && empty($_SESSION["owner"])) {
+            $response = (new Response())
+                ->withStatus(401)
+                ->withBody("Unauthorized");
+            $response->send();
+            exit;
+        }
+
         $pipe = $handler->handle(...);
 
         // wrap middleware in reverse order (last added = outermost)

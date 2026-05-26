@@ -2,12 +2,13 @@
 
 namespace Handler;
 
+use AuthRequired;
 use Config;
 use Request;
 use RequestHandlerInterface;
 use Response;
 
-class DefineHandler implements RequestHandlerInterface
+class DefineHandler implements RequestHandlerInterface, AuthRequired
 {
     /** @return array<string> */
     private function parseDictReply(string $reply): array

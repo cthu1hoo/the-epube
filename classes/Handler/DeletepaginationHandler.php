@@ -2,12 +2,13 @@
 
 namespace Handler;
 
+use AuthRequired;
 use ORM;
 use Request;
 use RequestHandlerInterface;
 use Response;
 
-class DeletepaginationHandler implements RequestHandlerInterface
+class DeletepaginationHandler implements RequestHandlerInterface, AuthRequired
 {
     public function handle(Request $request): Response
     {

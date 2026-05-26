@@ -2,6 +2,7 @@
 
 namespace Handler;
 
+use AuthRequired;
 use Config;
 use Request;
 use RequestHandlerInterface;
@@ -9,7 +10,7 @@ use Response;
 use PDO;
 use Sanitizer;
 
-class GetinfoHandler implements RequestHandlerInterface
+class GetinfoHandler implements RequestHandlerInterface, AuthRequired
 {
     public function handle(Request $request): Response
     {
