@@ -3,7 +3,11 @@ parameters:
    tmpDir: .phpstan-tmp
    parallel:
       maximumNumberOfProcesses: 4
+   reportUnmatchedIgnoredErrors: false
    ignoreErrors:
+      # set_include_path detection issue
+      - message: '#"(autoload|common)\.php"#'
+        identifier: requireOnce.fileNotFound
    excludePaths:
       - node_modules/*
       - vendor/**/*
