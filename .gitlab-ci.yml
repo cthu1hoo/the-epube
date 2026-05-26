@@ -30,12 +30,20 @@ phpunit:
   variables:
     PHPUNIT_ARGS: --coverage-filter classes --coverage-filter include
 
+phpunit:integration:
+  extends: .phpunit
+  script:
+    - chown -R user tests_integration
+    - chmod +x tests_integration/pg_helper.sh tests_integration/run.sh
+    - su user -c ./tests_integration/run.sh # can't run initdb as root
+
 eslint:
   extends: .eslint
 
 tsc:
   extends: .tsc
-  allow_failure: true
+  after_script:
+    - sh ./utils/show-codequality.sh
 
 phpstan:
   extends: .phpstan

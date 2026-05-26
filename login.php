@@ -4,93 +4,9 @@
 	require_once __DIR__ . "/include/common.php";
 	require_once __DIR__ . "/include/sessions.php";
 
-	use Jumbojett\OpenIDConnectClient;
-
 	Config::sanity_check();
 
-	$op = $_REQUEST["op"] ?? "";
-
-	$login_notice = "";
-
-	if ($op == "perform-login") {
-		$username = trim(mb_strtolower($_REQUEST["user"]));
-		$pass_hash = 'SHA256:' . hash('sha256', "$username:" . trim($_REQUEST["password"]));
-
-		$user = ORM::for_table('epube_users')
-			->where('username', $username)
-			->where('pass', $pass_hash)
-			->find_one();
-
-		if ($user) {
-			if (session_status() != PHP_SESSION_ACTIVE)
-				session_start();
-
-			session_regenerate_id(true);
-
-			$_SESSION["owner"] = $username;
-			$_SESSION["pass_hash"] = sha1($user->pass);
-			$_SESSION["csrf_token"] = bin2hex(random_bytes(16));
-
-			header("Location: index.php");
-			exit;
-
-		} else {
-			$login_notice = "Incorrect username or password";
-		}
-	} else if ($op == "perform-oidc-login") {
-      $oidc = new OpenIDConnectClient(Config::get(Config::OIDC_URL),
-         Config::get(Config::OIDC_CLIENT_ID),
-         Config::get(Config::OIDC_CLIENT_SECRET));
-
-      $oidc->setRedirectURL(Config::make_self_url() . "/login.php");
-      $oidc->addScope(['openid', 'profile', 'email']);
-      $oidc->authenticate();
-
-		exit;
-	} else if ($_REQUEST['code'] ?? false) {
-
-      $oidc = new OpenIDConnectClient(Config::get(Config::OIDC_URL),
-         Config::get(Config::OIDC_CLIENT_ID),
-         Config::get(Config::OIDC_CLIENT_SECRET));
-
-		try {
-			$oidc->setRedirectURL(Config::make_self_url() . "/login.php");
-			$oidc->addScope(['openid', 'profile', 'email']);
-			$oidc->authenticate();
-
-			$username = trim(mb_strtolower($oidc->requestUserInfo("preferred_username")));
-
-			if ($username) {
-				$user = ORM::for_table('epube_users')
-					->where('username', $username)
-					->find_one();
-
-				if ($user) {
-					if (session_status() != PHP_SESSION_ACTIVE)
-						session_start();
-
-					session_regenerate_id(true);
-
-					$_SESSION["access_token"] = $oidc->getAccessToken();
-					$_SESSION["access_token_last_check"] = time();
-
-					$_SESSION["owner"] = $username;
-					$_SESSION["pass_hash"] = sha1($user->pass);
-					$_SESSION["csrf_token"] = bin2hex(random_bytes(16));
-
-					header("Location: index.php");
-					exit;
-				}
-			}
-
-		} catch (Exception $e) {
-			$login_notice = 'OIDC Error: ' . $e->getMessage();
-		}
-
-		logout_user();
-	} else {
-		logout_user();
-	}
+	logout_user();
 ?>
 <!DOCTYPE html>
 <html>
@@ -127,9 +43,30 @@
 			$(document).ready(function() {
 					/* global EpubeApp */
 
+					$("#login_form").on("submit", (e) => {
+						e.preventDefault();
+
+						$.ajax({
+							url: "backend.php",
+							type: "POST",
+							data: $("#login_form").serialize(),
+							dataType: "json",
+							success: (response) => {
+								if (response.result === "ok") {
+									window.location.href = "index.php";
+								} else {
+									$("#login_notice").text(response.error || "Login failed.").show();
+								}
+							},
+							error: () => {
+								$("#login_notice").text("Server error. Please try again.").show();
+							}
+						});
+					});
+
 					$(".oidc_login_btn").on("click", (e) => {
 						e.preventDefault();
-						window.location.href = '?op=perform-oidc-login';
+						window.location.href = "backend.php?op=perform-oidc-login";
 					});
 
 					if (typeof EpubeApp != "undefined") {
@@ -149,11 +86,9 @@
 		</div>
 
 		<div class="container">
-			<?php if ($login_notice) { ?>
-				<div class="alert alert-danger"><?php echo $login_notice ?></div>
-			<?php } ?>
+			<div id="login_notice" class="alert alert-danger" style="display:none"></div>
 
-			<form method="post">
+			<form id="login_form">
 				<input type="hidden" name="op" value="perform-login">
 
 				<div class="form-group">
@@ -166,7 +101,7 @@
 				</div>
 				<button type="submit" class="btn btn-primary">Log in</button>
 				<?php if (Config::get(Config::OIDC_URL) != "") { ?>
-					<button type="submit" class="oidc_login_btn btn btn-default">Log in with <?= Config::get(Config::OIDC_NAME) ?></button>
+					<button type="button" class="oidc_login_btn btn btn-default">Log in with <?= Config::get(Config::OIDC_NAME) ?></button>
 				<?php } ?>
 			</form>
 		</div>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/latest/phpunit.xsd"
+         bootstrap="tests_integration/bootstrap.php"
+         verbose="true">
+	<testsuites>
+		<testsuite name="integration">
+			<directory>tests_integration</directory>
+		</testsuite>
+	</testsuites>
+	<php>
+		<const name="IS_TESTING" value="true"/>
+		<const name="IS_INTEGRATION_TESTING" value="true"/>
+	</php>
+</phpunit>

@@ -2,47 +2,56 @@
 
 class Router
 {
-    /** @var array<string, RequestHandlerInterface> */
-    private array $routes = [];
+	/** @var array<string, RequestHandlerInterface> */
+	private array $routes = [];
 
-    /** @var MiddlewareInterface[] */
-    private array $middleware = [];
+	/** @var MiddlewareInterface[] */
+	private array $middleware = [];
 
-    public function addRoute(string $op, RequestHandlerInterface $handler): void
-    {
-        $this->routes[$op] = $handler;
-    }
+	public function addRoute(string $op, RequestHandlerInterface $handler): void
+	{
+		$this->routes[$op] = $handler;
+	}
 
-    public function addMiddleware(MiddlewareInterface $middleware): void
-    {
-        $this->middleware[] = $middleware;
-    }
+	public function addMiddleware(MiddlewareInterface $middleware): void
+	{
+		$this->middleware[] = $middleware;
+	}
 
-    public function dispatch(string $op): Response
-    {
-        $handler = $this->routes[$op] ?? null;
+	public function dispatch(string $op): Response
+	{
+		$handler = $this->routes[$op] ?? null;
 
-        if (!$handler) {
-            $response = (new Response())
-                ->withStatus(404)
-                ->withBody("Method not found.");
-            $response->send();
-            exit;
-        }
+		if (!$handler) {
+			$response = (new Response())
+				->withStatus(404)
+				->withBody("Method not found.");
+			$response->send();
+			exit;
+		}
 
-        $pipe = $handler->handle(...);
+		// Check auth for handlers that require it
+		if ($handler instanceof AuthRequired && empty($_SESSION["owner"])) {
+			$response = (new Response())
+				->withStatus(401)
+				->withBody("Unauthorized");
+			$response->send();
+			exit;
+		}
 
-        // wrap middleware in reverse order (last added = outermost)
-        foreach (array_reverse($this->middleware) as $mw) {
-            $previous = $pipe;
-            $pipe = fn(Request $r) => $mw->process($r, $previous);
-        }
+		$pipe = $handler->handle(...);
 
-        $request = new Request();
-        $request = $request->withAttribute('op', $op);
+		// wrap middleware in reverse order (last added = outermost)
+		foreach (array_reverse($this->middleware) as $mw) {
+			$previous = $pipe;
+			$pipe = fn(Request $r) => $mw->process($r, $previous);
+		}
 
-        $response = $pipe($request);
-        $response->send();
-        exit;
-    }
+		$request = new Request();
+		$request = $request->withAttribute('op', $op);
+
+		$response = $pipe($request);
+		$response->send();
+		exit;
+	}
 }

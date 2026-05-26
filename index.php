@@ -24,7 +24,7 @@
 	setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
 		"/", "", Config::is_server_https());
 
-    $check_files_mtime = [
+	$check_files_mtime = [
 		'manifest.json',
 		'worker.js',
 		'img/ic_launcher_web.png',
@@ -155,30 +155,30 @@
 <div class="container container-main">
 
 <form class="form-inline separate-search" style="display : none">
-    <div class="input-group">
-        <input type="text" name="query" class="form-control" placeholder="Search for..."
-               value="<?= htmlspecialchars($query) ?>">
-        <input type="hidden" name="mode" value="<?= $mode ?>">
-        <span class="input-group-btn">
-                <button type="submit" class="btn btn-default">Go</button>
-        </span>
-    </div>
+	<div class="input-group">
+		<input type="text" name="query" class="form-control" placeholder="Search for..."
+			   value="<?= htmlspecialchars($query) ?>">
+		<input type="hidden" name="mode" value="<?= $mode ?>">
+		<span class="input-group-btn">
+				<button type="submit" class="btn btn-default">Go</button>
+		</span>
+	</div>
 </form>
 
 <div class="modal fade" id="summary-modal" tabindex="-1" role="dialog">
   <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-        <h4 class="modal-title">Summary</h4>
-      </div>
-      <div class="modal-body">
+	<div class="modal-content">
+	  <div class="modal-header">
+		<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+		<h4 class="modal-title">Summary</h4>
+	  </div>
+	  <div class="modal-body">
 			<div class="book-summary"> </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-      </div>
-    </div>
+	  </div>
+	  <div class="modal-footer">
+		<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+	  </div>
+	</div>
   </div>
 </div>
 
