@@ -36,7 +36,7 @@ eslint:
 tsc:
   extends: .tsc
   after_script:
-    - ./utils/show-codequality.sh
+    - sh ./utils/show-codequality.sh
 
 phpstan:
   extends: .phpstan
