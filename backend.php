@@ -14,6 +14,9 @@
 	$router = new Router();
 	$router->addMiddleware(new CsrfMiddleware());
 
+	$router->addRoute("perform-login", new \Handler\LoginHandler());
+	$router->addRoute("perform-oidc-login", new \Handler\LoginHandler());
+	$router->addRoute("oidc-login-callback", new \Handler\LoginHandler());
 	$router->addRoute("healthz", new \Handler\HealthzHandler());
 	$router->addRoute("cover", new \Handler\CoverHandler());
 	$router->addRoute("getinfo", new \Handler\GetinfoHandler());
