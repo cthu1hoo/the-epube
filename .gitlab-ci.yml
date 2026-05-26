@@ -32,10 +32,13 @@ phpunit:
 
 phpunit:integration:
   extends: .phpunit
+  variables:
+    PHPUNIT_ARGS: --coverage-filter classes --coverage-filter include --do-not-cache-result
+      --log-junit phpunit-report.xml --coverage-cobertura phpunit-coverage.xml --coverage-text --colors=never
   script:
     - chown -R user tests_integration
     - chmod +x tests_integration/pg_helper.sh tests_integration/run.sh
-    - su user -c ./tests_integration/run.sh # can't run initdb as root
+    - su user -c "./tests_integration/run.sh ${PHPUNIT_ARGS}" # can't run initdb as root
 
 eslint:
   extends: .eslint
