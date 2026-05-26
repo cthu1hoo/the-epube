@@ -9,6 +9,8 @@
 		}
 	 },
 	 "require-dev": {
-        "phpstan/phpstan": "2.1.13"
+        "phpstan/phpstan": "2.1.13",
+        "phpunit/phpunit": "9.5.16",
+        "phpunit/php-code-coverage": "^9.2"
     }
 }

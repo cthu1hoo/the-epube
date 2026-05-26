@@ -8,3 +8,5 @@
 /node_modules
 /vendor/**/.git
 /.phpstan-tmp
+/.phpunit.result.cache
+
