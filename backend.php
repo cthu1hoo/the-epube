@@ -14,6 +14,7 @@
 	$router = new Router();
 	$router->addMiddleware(new CsrfMiddleware());
 
+	$router->addRoute("healthz", new \Handler\HealthzHandler());
 	$router->addRoute("cover", new \Handler\CoverHandler());
 	$router->addRoute("getinfo", new \Handler\GetinfoHandler());
 	$router->addRoute("list", new \Handler\ListHandler());
