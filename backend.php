@@ -26,8 +26,8 @@
 	$router->addRoute("getpagination", new \Handler\PaginationHandler());
 	$router->addRoute("storepagination", new \Handler\PaginationHandler());
 	$router->addRoute("deletepagination", new \Handler\PaginationHandler());
-	$router->addRoute("getlastread", new \Handler\GetlastreadHandler());
-	$router->addRoute("storelastread", new \Handler\StorelastreadHandler());
+	$router->addRoute("getlastread", new \Handler\LastreadHandler());
+	$router->addRoute("storelastread", new \Handler\LastreadHandler());
 	$router->addRoute("define", new \Handler\DefineHandler());
 	$router->addRoute("logout", new \Handler\LogoutHandler());
 
