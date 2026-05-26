@@ -146,6 +146,8 @@ log "Step 2/5: Creating database user and database ..."
 # Step 3: Run schema migrations
 log "Step 3/5: Running schema migrations ..."
 
+export EPUBE_BOOKS_DIR="$(pwd)/test_data/books"
+export EPUBE_CALIBRE_DB="${EPUBE_BOOKS_DIR}/metadata.db"
 export EPUBE_DB_TYPE=pgsql
 export EPUBE_DB_HOST=localhost
 export EPUBE_DB_PORT=${PG_PORT}
@@ -162,6 +164,7 @@ export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 export IS_INTEGRATION_TESTING=true
 
 $PHP_BIN ./update.php --update-schema=force-yes
+$PHP_BIN ./update.php --user-add "test:test"
 
 # Step 4: Start PHP development server
 log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
@@ -179,7 +182,7 @@ PHP_SERVER2_PID=$!
 # Wait for PHP server to be ready
 log "Waiting for PHP server 1 to start ..."
 for i in $(seq 1 30); do
-	if curl -s "http://localhost:$PHP_PORT1/api/" >/dev/null 2>&1; then
+	if curl -s "http://localhost:$PHP_PORT1/" >/dev/null 2>&1; then
 		log "PHP server is ready."
 		break
 	fi
@@ -193,7 +196,7 @@ done
 
 log "Waiting for PHP server 2 to start ..."
 for i in $(seq 1 30); do
-	if curl -s "http://localhost:$PHP_PORT2/api/" >/dev/null 2>&1; then
+	if curl -s "http://localhost:$PHP_PORT2/" >/dev/null 2>&1; then
 		log "PHP server is ready."
 		break
 	fi
@@ -205,11 +208,13 @@ for i in $(seq 1 30); do
 	sleep 0.5
 done
 
+# curl -vsL "http://localhost:$PHP_PORT1/login.php?op=perform-login&user=test&password=test"
+
 # Step 5: Run PHPUnit
 log "Step 5/5: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
-export API_URL="http://localhost:$PHP_PORT1/api/index.php"
+export API_URL="http://localhost:$PHP_PORT1/backend.php"
 export APP_URL="http://localhost:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite
