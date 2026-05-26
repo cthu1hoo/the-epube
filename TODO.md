@@ -2,7 +2,7 @@
 
 > API endpoints live at `backend.php?op=<handler>`.
 > Test scaffold: `tests_integration/run.sh` (starts PostgreSQL + PHP servers, runs PHPUnit).
-> Base class: `DbTestCase` (sets `$_SESSION['uid'] = 1`).
+> Base class: `DbTestCase`.
 
 ---
 
