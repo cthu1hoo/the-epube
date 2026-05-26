@@ -11,26 +11,26 @@ use PDO;
 
 class DownloadHandler implements RequestHandlerInterface, AuthRequired
 {
-    public function handle(Request $request): Response
-    {
-        $bookid = (int) $request->getAttribute('id');
-        $caldb = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
-        $sth = $caldb->prepare("SELECT path, name, format FROM data LEFT JOIN books ON (data.book = books.id) WHERE data.id = ?");
-        $sth->execute([$bookid]);
+	public function handle(Request $request): Response
+	{
+		$bookid = (int) $request->getAttribute('id');
+		$caldb = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
+		$sth = $caldb->prepare("SELECT path, name, format FROM data LEFT JOIN books ON (data.book = books.id) WHERE data.id = ?");
+		$sth->execute([$bookid]);
 
-        while ($row = $sth->fetch()) {
-            $filename = Config::get(Config::BOOKS_DIR) . "/" . $row["path"] . "/" . $row["name"] . "." . strtolower($row["format"]);
+		while ($row = $sth->fetch()) {
+			$filename = Config::get(Config::BOOKS_DIR) . "/" . $row["path"] . "/" . $row["name"] . "." . strtolower($row["format"]);
 
-            if (file_exists($filename)) {
-                return (new Response())
-                    ->withHeader("Content-type", mime_content_type($filename))
-                    ->withHeader("Content-Disposition", 'attachment; filename="' . basename($filename) . '"')
-                    ->withBody(readfile($filename) ?: '');
-            }
-        }
+			if (file_exists($filename)) {
+				return (new Response())
+					->withHeader("Content-type", mime_content_type($filename))
+					->withHeader("Content-Disposition", 'attachment; filename="' . basename($filename) . '"')
+					->withBody(readfile($filename) ?: '');
+			}
+		}
 
-        return (new Response())
-            ->withStatus(404)
-            ->withBody("File not found.");
-    }
+		return (new Response())
+			->withStatus(404)
+			->withBody("File not found.");
+	}
 }

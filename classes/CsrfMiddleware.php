@@ -2,29 +2,29 @@
 
 class CsrfMiddleware implements MiddlewareInterface
 {
-    /** @var array<string> */
-    private array $csrfIgnore = [
-        "cover", "download", "getpagination", "getlastread", "getinfo", "list"
-    ];
+	/** @var array<string> */
+	private array $csrfIgnore = [
+		"cover", "download", "getpagination", "getlastread", "getinfo", "list"
+	];
 
-    public function process(Request $request, callable $next): Response
-    {
-        if (empty($_SESSION['owner'])) {
-            return $next($request);
-        }
+	public function process(Request $request, callable $next): Response
+	{
+		if (empty($_SESSION['owner'])) {
+			return $next($request);
+		}
 
-        $op = $request->getAttribute('op');
+		$op = $request->getAttribute('op');
 
-        $csrfToken = $request->getAttribute('csrf_token', '');
+		$csrfToken = $request->getAttribute('csrf_token', '');
 
-        if (!in_array($op, $this->csrfIgnore) && !validate_csrf($csrfToken)) {
-            $response = (new Response())
-                ->withStatus(401)
-                ->withBody("Unauthorized (CSRF)");
-            $response->send();
-            exit;
-        }
+		if (!in_array($op, $this->csrfIgnore) && !validate_csrf($csrfToken)) {
+			$response = (new Response())
+				->withStatus(401)
+				->withBody("Unauthorized (CSRF)");
+			$response->send();
+			exit;
+		}
 
-        return $next($request);
-    }
+		return $next($request);
+	}
 }
