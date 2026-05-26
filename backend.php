@@ -23,9 +23,9 @@
 	$router->addRoute("list", new \Handler\ListHandler());
 	$router->addRoute("togglefav", new \Handler\TogglefavHandler());
 	$router->addRoute("download", new \Handler\DownloadHandler());
-	$router->addRoute("getpagination", new \Handler\GetpaginationHandler());
-	$router->addRoute("storepagination", new \Handler\StorepaginationHandler());
-	$router->addRoute("deletepagination", new \Handler\DeletepaginationHandler());
+	$router->addRoute("getpagination", new \Handler\PaginationHandler());
+	$router->addRoute("storepagination", new \Handler\PaginationHandler());
+	$router->addRoute("deletepagination", new \Handler\PaginationHandler());
 	$router->addRoute("getlastread", new \Handler\GetlastreadHandler());
 	$router->addRoute("storelastread", new \Handler\StorelastreadHandler());
 	$router->addRoute("define", new \Handler\DefineHandler());
