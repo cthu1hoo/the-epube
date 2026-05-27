@@ -16,13 +16,12 @@ final class LogoutHandlerTest extends ApiTestCase
 
 		$this->assertEquals(200, $status);
 		$this->assertEquals('ok', $body['result'] ?? null);
-		$csrfToken = $body['csrf_token'] ?? null;
-		$this->assertNotNull($csrfToken);
+		$this->assertNotNull($body['csrf_token']);
 
 		// Step 2: Logout
 		[$status, $body] = $this->post($this->apiUrl, [
 			'op' => 'logout',
-		], $csrfToken);
+		]);
 
 		$this->assertEquals(200, $status);
 		$this->assertEquals('ok', $body['result'] ?? null);
@@ -39,12 +38,12 @@ final class LogoutHandlerTest extends ApiTestCase
 			'password' => 'test',
 		]);
 		$this->assertEquals(200, $status);
-		$csrfToken = $body['csrf_token'] ?? null;
+		$this->assertNotNull($body['csrf_token']);
 
 		// Step 2: Logout
 		$this->post($this->apiUrl, [
 			'op' => 'logout',
-		], $csrfToken);
+		]);
 
 		// Step 3: Try an auth-required operation → should be 401
 		[$status, $body] = $this->post($this->apiUrl, [
@@ -76,12 +75,13 @@ final class LogoutHandlerTest extends ApiTestCase
 			'user'     => 'test',
 			'password' => 'test',
 		]);
-		$csrfToken = $body['csrf_token'] ?? null;
+
+		$this->assertNotNull($body['csrf_token']);
 
 		// First logout
 		[$status1, $body1] = $this->post($this->apiUrl, [
 			'op' => 'logout',
-		], $csrfToken);
+		]);
 
 		$this->assertEquals(200, $status1);
 		$this->assertEquals('ok', $body1['result'] ?? null);
@@ -89,7 +89,7 @@ final class LogoutHandlerTest extends ApiTestCase
 		// Second logout — session already destroyed → 401
 		[$status2, $body2] = $this->post($this->apiUrl, [
 			'op' => 'logout',
-		], $csrfToken);
+		]);
 
 		$this->assertEquals(401, $status2);
 	}

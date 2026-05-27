@@ -5,6 +5,7 @@ abstract class ApiTestCase extends TestCase {
 	protected string $apiUrl;
 
 	private string $cookieFile;
+	private string $csrfToken = "";
 
 	protected function setUp(): void
 	{
@@ -23,11 +24,11 @@ abstract class ApiTestCase extends TestCase {
 	 * @param string|null $csrfToken  CSRF token to include in the POST body.
 	 * @return array<int, mixed>
 	 */
-	protected function post(string $endpoint, array $data, ?string $csrfToken = null): array
+	protected function post(string $endpoint, array $data): array
 	{
-		if ($csrfToken !== null) {
-			$data['csrf_token'] = $csrfToken;
-		}
+
+		if ($this->csrfToken)
+			$data['csrf_token'] = $this->csrfToken;
 
 		$ch = curl_init($endpoint);
 		curl_setopt_array($ch, [
@@ -51,6 +52,10 @@ abstract class ApiTestCase extends TestCase {
 
 		/** @var array<string, mixed>|null $decoded */
 		$decoded = json_decode($body, true);
+
+		if (isset($decoded["csrf_token"]))
+			$this->csrfToken = $decoded["csrf_token"];
+
 		return [$status, $decoded ?? []];
 	}
 }
