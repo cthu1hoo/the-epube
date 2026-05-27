@@ -26,7 +26,8 @@ abstract class ApiTestCase extends TestCase {
 	protected function post(string $endpoint, array $data): array
 	{
 
-		if ($this->csrfToken)
+		// allow overring automatic csrf_token to fail requests or w/e
+		if ($this->csrfToken && !isset($data['csrf_token']))
 			$data['csrf_token'] = $this->csrfToken;
 
 		$ch = curl_init($endpoint);
