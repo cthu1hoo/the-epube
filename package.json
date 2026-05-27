@@ -8,8 +8,8 @@
     "eslint": "npx eslint src",
     "autoload": "composer dump-autoload --optimize",
     "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
-    "phpunit": "XDEBUG_MODE=coverage ./vendor/bin/phpunit tests/ --coverage-text",
-    "phpunit:integration": "./tests_integration/run.sh --coverage-text"
+    "phpunit": "XDEBUG_MODE=coverage ./vendor/bin/phpunit tests/",
+    "phpunit:integration": "./tests_integration/run.sh"
   },
   "description": "",
   "devDependencies": {
