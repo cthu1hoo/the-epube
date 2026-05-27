@@ -38,8 +38,7 @@ class LoginHandler implements RequestHandlerInterface
 		setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
 			"/", "", Config::is_server_https());
 
-		// csrf_token is passed via cookie, epube_csrf_token, returning it here is not needed atm
-		return ["result" => "ok", "owner" => $username /* , "csrf_token" => $_SESSION["csrf_token"] */];
+		return ["result" => "ok", "owner" => $username, "csrf_token" => $_SESSION["csrf_token"]];
 	}
 
 	private function doOidcLogin(): void
