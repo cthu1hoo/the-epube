@@ -38,7 +38,7 @@ class LoginHandler implements RequestHandlerInterface
 		setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
 			"/", "", Config::is_server_https());
 
-		return ["result" => "ok", "owner" => $username, "csrf_token" => $_SESSION["csrf_token"]];
+		return ["result" => "ok", "user" => $username, "csrf_token" => $_SESSION["csrf_token"]];
 	}
 
 	private function doOidcLogin(): void
@@ -98,7 +98,7 @@ class LoginHandler implements RequestHandlerInterface
 			setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
 				"/", "", Config::is_server_https());
 
-			return ["result" => "ok", "owner" => $username, "csrf_token" => $_SESSION["csrf_token"]];
+			return ["result" => "ok", "user" => $username, "csrf_token" => $_SESSION["csrf_token"]];
 
 		} catch (\Exception $e) {
 			return ["error" => "OIDC Error: " . $e->getMessage()];

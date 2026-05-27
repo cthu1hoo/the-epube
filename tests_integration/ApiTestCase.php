@@ -4,49 +4,27 @@ use PHPUnit\Framework\TestCase;
 abstract class ApiTestCase extends TestCase {
 	protected string $apiUrl;
 
+	private string $cookieFile;
+
 	protected function setUp(): void
 	{
 		$this->apiUrl = getenv('API_URL') ?: 'http://localhost:9080/backend.php';
+		$this->cookieFile = tempnam(sys_get_temp_dir(), 'epube_cookie_');
 	}
 
 	protected function tearDown(): void {
-
-	}
-
-	/**
-	 * Extract the epube_csrf_token cookie value from a cookie jar file.
-	 */
-	private function extractCsrfToken(?string $cookieFile): ?string
-	{
-		if (!$cookieFile || !file_exists($cookieFile)) {
-			return null;
-		}
-
-		$content = file_get_contents($cookieFile);
-
-		// localhost      FALSE   /       FALSE   1782498271      epube_csrf_token        xyztest123
-		$lines = explode("\n", $content);
-		foreach ($lines as $line) {
-			$parts = explode("\t", $line);
-
-			if (isset($parts[5]) && $parts[5] === 'epube_csrf_token') {
-				return $parts[6] ?? null;
-			}
-		}
-		return null;
+		if (file_exists($this->cookieFile))
+			unlink($this->cookieFile);
 	}
 
 	/**
 	 * Make an HTTP POST request and return [status_code, decoded_body].
-	 * Automatically includes the epube_csrf_token cookie as a POST parameter.
 	 * @param array<string, string> $data
+	 * @param string|null $csrfToken  CSRF token to include in the POST body.
 	 * @return array<int, mixed>
 	 */
-	protected function post(string $endpoint, array $data, ?string $cookieFile = null): array
+	protected function post(string $endpoint, array $data, ?string $csrfToken = null): array
 	{
-		// Include CSRF token from cookie in POST body if available
-		$csrfToken = $this->extractCsrfToken($cookieFile);
-
 		if ($csrfToken !== null) {
 			$data['csrf_token'] = $csrfToken;
 		}
@@ -58,8 +36,8 @@ abstract class ApiTestCase extends TestCase {
 			CURLOPT_POSTFIELDS     => http_build_query($data),
 			CURLOPT_TIMEOUT        => 10,
 			CURLOPT_CONNECTTIMEOUT => 5,
-			CURLOPT_COOKIEFILE     => $cookieFile ?? '',
-			CURLOPT_COOKIEJAR      => $cookieFile ?? '',
+			CURLOPT_COOKIEFILE     => $this->cookieFile,
+			CURLOPT_COOKIEJAR      => $this->cookieFile
 		]);
 		$body    = curl_exec($ch);
 		$status  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
