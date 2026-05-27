@@ -18,4 +18,8 @@
 		</exclude>
 	</coverage>
 
+	<php>
+		<const name="IS_TESTING" value="true"/>
+	</php>
+
 </phpunit>
