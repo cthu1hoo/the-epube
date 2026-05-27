@@ -20,8 +20,7 @@ abstract class ApiTestCase extends TestCase {
 
 	/**
 	 * Make an HTTP POST request and return [status_code, decoded_body].
-	 * @param array<string, string> $data
-	 * @param string|null $csrfToken  CSRF token to include in the POST body.
+	 * @param array<string, string|int> $data
 	 * @return array<int, mixed>
 	 */
 	protected function post(string $endpoint, array $data): array
