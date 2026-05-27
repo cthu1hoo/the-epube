@@ -31,12 +31,12 @@ class CoverHandler implements RequestHandlerInterface, AuthRequired
 			} else {
 				return (new Response())
 					->withStatus(404)
-					->withBody("File not found.");
+					->withBody(json_encode(["error" => "Not found."]));
 			}
 		}
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("File not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

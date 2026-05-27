@@ -24,7 +24,7 @@ class PaginationHandler implements RequestHandlerInterface, AuthRequired
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("File not found.");
+			->withBody(json_encode(["error" => "File not found."]));
 	}
 
 	private function handleStore(int $bookid, ?string $payload): Response
@@ -62,7 +62,7 @@ class PaginationHandler implements RequestHandlerInterface, AuthRequired
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("Not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 
 	public function handle(Request $request): Response
@@ -74,7 +74,7 @@ class PaginationHandler implements RequestHandlerInterface, AuthRequired
 			'getpagination'   => $this->handleGet($bookid),
 			'storepagination' => $this->handleStore($bookid, $request->getAttribute('payload')),
 			'deletepagination' => $this->handleDelete($bookid),
-			default           => (new Response())->withStatus(404)->withBody("Not found."),
+			default           => (new Response())->withStatus(404)->withBody(json_encode(["error" => "Not found."])),
 		};
 	}
 }

@@ -31,6 +31,6 @@ class DownloadHandler implements RequestHandlerInterface, AuthRequired
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("File not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

@@ -173,6 +173,6 @@ class LoginHandler implements RequestHandlerInterface
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("Not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

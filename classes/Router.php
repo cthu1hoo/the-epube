@@ -25,7 +25,7 @@ class Router
 		if (!$handler) {
 			$response = (new Response())
 				->withStatus(404)
-				->withBody("Method not found.");
+				->withBody(json_encode(["error" => "Method not found"]));
 			$response->send();
 			exit;
 		}
