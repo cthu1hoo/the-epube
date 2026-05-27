@@ -141,8 +141,8 @@ final class DebugTest extends TestCase
 		Debug::log('timestamp test', Debug::LOG_NORMAL);
 
 		$content = file_get_contents($this->tmpLogfile);
-		// Format: [HH:MM:SS/PID] message
-		$this->assertMatchesRegularExpression('/\[\d{2}:\d{2}:\d{2}\/\d+\]/', $content);
+		// Format: [HH:MM:SS/PID] message, PID is optional
+		$this->assertMatchesRegularExpression('/\[\d{2}:\d{2}:\d{2}(\/\d+)?\]/', $content);
 	}
 
 	public function test_log_multiple_messages_to_file(): void

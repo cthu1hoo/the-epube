@@ -236,6 +236,12 @@ final class SanitizerTest extends TestCase {
 		$this->assertEquals('<p>hello</p>', $result);
 	}
 
+	public function test_sanitize_strips_body_wrapper(): void {
+		$input = '<html><body><p>content</p></body></html>';
+		$result = Sanitizer::sanitize($input);
+		$this->assertEquals('<p>content</p>', $result);
+	}
+
 	// ---------------------------------------------------------------------------
 	// Sanitizer::rewrite_relative()
 	// ---------------------------------------------------------------------------
@@ -421,9 +427,19 @@ final class SanitizerTest extends TestCase {
 		$this->assertFalse($result);
 	}
 
+	public function test_validate_idn_to_ascii(): void {
+		$result = Sanitizer::validate('http://пример.com/path');
+		$this->assertEquals('http://xn--e1afmkfd.com/path', $result);
+	}
+
 	public function test_validate_url_with_encoded_path(): void {
 		$result = Sanitizer::validate('http://example.com/path%20with%20spaces');
 		$this->assertNotFalse($result);
+	}
+
+	public function test_validate_idn_to_ascii_chinese(): void {
+		$result = Sanitizer::validate('http://例子.测试/path');
+		$this->assertStringContainsString('xn--', $result);
 	}
 
 	public function test_validate_strips_whitespace(): void {
