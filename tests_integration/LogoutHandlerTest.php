@@ -24,8 +24,6 @@ final class LogoutHandlerTest extends ApiTestCase
 			'op' => 'logout',
 		], $cookieFile);
 
-		print_r($body);
-
 		$this->assertEquals(200, $status);
 		$this->assertEquals('ok', $body['result'] ?? null);
 
@@ -95,7 +93,7 @@ final class LogoutHandlerTest extends ApiTestCase
 		], $cookieFile);
 
 		$this->assertEquals(200, $status1);
-		$this->assertEquals('OK', $body1['result'] ?? null);
+		$this->assertEquals('ok', $body1['result'] ?? null);
 
 		// Second logout — session already destroyed → 401
 		[$status2, $body2] = $this->post($this->apiUrl, [
