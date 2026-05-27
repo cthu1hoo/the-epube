@@ -162,6 +162,7 @@ export OTEL_METRICS_EXPORTER=none
 export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 export IS_INTEGRATION_TESTING=true
+export XDEBUG_MODE=coverage
 
 $PHP_BIN ./update.php --update-schema=force-yes
 $PHP_BIN ./update.php --user-add "test:test"
@@ -219,6 +220,6 @@ export API_URL="http://localhost:$PHP_PORT1/backend.php"
 export APP_URL="http://localhost:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite
-"$PHP_BIN" vendor/bin/phpunit \
+"$PHP_BIN" -d zend_extension=xdebug vendor/bin/phpunit \
 	--configuration "$PROJECT_ROOT/phpunit.integration.xml" \
 	"${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"
