@@ -20,7 +20,7 @@ class CsrfMiddleware implements MiddlewareInterface
 		if (!in_array($op, $this->csrfIgnore) && !validate_csrf($csrfToken)) {
 			$response = (new Response())
 				->withStatus(401)
-				->withBody("Unauthorized (CSRF)");
+				->withBody(json_encode(["error" => "Unauthorized (CSRF)"]));
 			$response->send();
 			exit;
 		}

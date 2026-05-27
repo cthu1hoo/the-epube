@@ -34,7 +34,7 @@ class Router
 		if ($handler instanceof AuthRequired && empty($_SESSION["owner"])) {
 			$response = (new Response())
 				->withStatus(401)
-				->withBody("Unauthorized");
+				->withBody(json_encode(["error" => "Unauthorized"]));
 			$response->send();
 			exit;
 		}
