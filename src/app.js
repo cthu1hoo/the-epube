@@ -577,6 +577,7 @@ class AppClass extends AppCommon {
 	updateIndexPagination(data) {
 		const prevLi = $(".pager .previous");
 		const nextLi = $(".pager .next");
+		const pagerInfo = $(".pager .pager-info");
 
 		const prevParams = new URLSearchParams({
 			mode: this.index_mode,
@@ -604,6 +605,13 @@ class AppClass extends AppCommon {
 			nextLi.addClass("disabled");
 			nextLi.find("a").attr("href", "#");
 		}
+
+		const limit = data.limit || 60;
+		const total = data.total || 0;
+		const currentPage = Math.floor(this.index_offset / limit) + 1;
+		const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+
+		pagerInfo.find("span").text(`Page ${currentPage} of ${totalPages}`);
 	}
 
 	escapeHtml(str) {

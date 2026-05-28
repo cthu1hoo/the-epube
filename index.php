@@ -185,6 +185,7 @@
 
 <ul class="pager">
 	<li class="previous disabled"><a href="#">&larr; Previous</a></li>
+	<li class="pager-info"><span>Loading, please wait...</span></li>
 	<li class="next"><a href="#">&rarr; Next</a></li>
 </ul>
 </div>
