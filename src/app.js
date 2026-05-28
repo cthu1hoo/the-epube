@@ -47,6 +47,44 @@ class AppCommon {
 			return navigator.onLine;
 	}
 
+	async getActiveCacheName() {
+		const registration = await navigator.serviceWorker.ready;
+		const worker = registration.active;
+
+		if (!worker) return null;
+
+		return new Promise((resolve) => {
+			const channel = new MessageChannel();
+
+			// Listen for the service worker's response
+			channel.port1.onmessage = (event) => {
+				resolve(event.data.cacheName);
+			};
+
+			// Dispatch message to the service worker along with the response port
+			worker.postMessage({ type: 'GET_CACHE_NAME' }, [channel.port2]);
+		});
+	}
+
+	async getActiveCacheVersion() {
+		const registration = await navigator.serviceWorker.ready;
+		const worker = registration.active;
+
+		if (!worker) return null;
+
+		return new Promise((resolve) => {
+			const channel = new MessageChannel();
+
+			// Listen for the service worker's response
+			channel.port1.onmessage = (event) => {
+				resolve(event.data.cacheName);
+			};
+
+			// Dispatch message to the service worker along with the response port
+			worker.postMessage({ type: 'GET_CACHE_VERSION' }, [channel.port2]);
+		});
+	}
+
 	initNightMode() {
 		if (typeof EpubeApp != "undefined") {
 			this.applyNightMode(EpubeApp.isNightMode());
@@ -84,14 +122,14 @@ class AppClass extends AppCommon {
 
 	cached_urls = [];
 
-	version = "UNKNOWN";
+	version = BUILD_CACHE_VERSION;
 
-	buildTimestamp = 0;
+	// cacheManifest = [];
 
 	csrf_token = "";
 
-	init() {
-		let refreshed_files = 0;
+	async init() {
+		console.log('version', this.version, 'current, worker', await this.getActiveCacheVersion());
 
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
@@ -115,36 +153,13 @@ class AppClass extends AppCommon {
 		this.populateList();
 
 		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.addEventListener('message', (event) => {
-
-				if (event.data == 'refresh-started') {
-					console.log('cache refresh started');
-					refreshed_files = 0;
-
-					$(".dl-progress")
-						.fadeIn()
-						.text("Loading, please wait...");
-				}
-
-				if (event.data && event.data.indexOf("refreshed:") == 0) {
-					++refreshed_files;
-
-					$(".dl-progress")
-						.fadeIn()
-						.text("Updated " + refreshed_files + " files...");
-				}
-
-				if (event.data == 'refresh-finished') {
-					localforage.setItem("epube.cache-version", this.version);
-					localforage.setItem("epube.cache-timestamp", this.buildTimestamp);
-					window.location.reload()
-				}
-
+			navigator.serviceWorker.addEventListener('message', () => {
+				// Future: handle SW messages (e.g., update available notifications)
 			});
 
 			this.showCovers();
 			this.updateOfflinePrompts();
-			this.refreshCache();
+			//this.refreshCache();
 
 		} else {
 			$(".container-main")
@@ -154,9 +169,9 @@ class AppClass extends AppCommon {
 	}
 
 	initCommonEventHandlers() {
-		$(".refresh_cache_link").on('click', () => {
+		/* $(".refresh_cache_link").on('click', () => {
 			this.refreshCache(true);
-		});
+		}); */
 
 		$(".remove_all_downloads").on('click', () => {
 			this.removeAll();
@@ -249,48 +264,34 @@ class AppClass extends AppCommon {
 		return false;
 	}
 
-	async refreshCache(force) {
+	/* async refreshCache(force) {
 		if ('serviceWorker' in navigator) {
-			const version = await localforage.getItem("epube.cache-version");
+			const cachedVersion = await localforage.getItem("epube.cache-version");
 
-			console.log('local version', version, 'remote version', this.version);
+			console.log('cached version', cachedVersion, 'current version', this.version);
 
-			if (force || version != this.version) {
-				console.log('asking worker to refresh cache');
+			if (force || cachedVersion != this.version) {
+				console.log('cache needs update, reloading...');
 
+				// Show progress if SW is already controlling the page
 				if (navigator.serviceWorker.controller) {
-					navigator.serviceWorker.controller.postMessage({msg: "refresh-cache", urls: this.cached_urls});
-				} else {
-					const done = await localforage.getItem("epube.initial-load-done");
-
-					console.log("initial load done?", done);
-
-					if (done) {
-						$(".dl-progress")
-							.show()
-							.addClass("alert-danger")
-							.html("Could not communicate with service worker. Try reloading the page.");
-					} else {
-						await localforage.setItem("epube.initial-load-done", true);
-
-						$(".dl-progress")
-							.show()
-							.addClass("alert-info")
-							.html("Page will reload to activate service worker...");
-
-						window.setTimeout(function() {
-							window.location.reload();
-						}, 3*1000);
-					}
+					$(".dl-progress")
+						.show()
+						.addClass("alert-info")
+						.html("Updating cache...");
 				}
+
+				await localforage.setItem("epube.cache-version", this.version);
+
+				// Reload — the SW will precache new assets on install
+				// and serve from cache on the next load
+				window.location.reload();
+			} else {
+				// Version matches — save it so we don't keep reloading
+				await localforage.setItem("epube.cache-version", this.version);
 			}
-		} else {
-			$(".dl-progress")
-				.show()
-				.addClass("alert-danger")
-				.html("Could not communicate with service worker. Try reloading the page.");
 		}
-	}
+	} */
 
 	updateOfflinePrompts() {
 		const elems = $(".offline_dropitem");
@@ -329,7 +330,9 @@ class AppClass extends AppCommon {
 		}
 	}
 
-	offlineInit() {
+	async offlineInit() {
+		console.log('version', this.version, 'current, worker', await this.getActiveCacheVersion());
+
 		if (typeof EpubeApp != "undefined") {
 			$(".navbar").hide();
 			$(".epube-app-filler").show();

@@ -1,0 +1,145 @@
+const CACHE_PREFIX = 'epube';
+
+const CACHE_VERSION = BUILD_CACHE_VERSION;
+const CACHE_NAME = CACHE_PREFIX + "-" + CACHE_VERSION;
+const MANIFEST_ASSETS = BUILD_MANIFEST_ASSETS;
+
+/* async function loadConfig() {
+	if (CACHE_NAME) return;
+
+	try {
+		const resp = await fetch('/cache-manifest.json');
+		const config = await resp.json();
+		CACHE_VERSION = config.version;
+		CACHE_NAME = CACHE_PREFIX + '-' + config.version;
+		MANIFEST_ASSETS = config.assets;
+		console.log('[worker] CACHE_NAME:', CACHE_NAME);
+	} catch (err) {
+		console.error('[worker] failed to load cache manifest:', err);
+		CACHE_NAME = CACHE_PREFIX + '-v0';
+		MANIFEST_ASSETS = [];
+	}
+} */
+
+// Install: precache all assets from manifest
+self.addEventListener('install', (event) => {
+	event.waitUntil(
+		(async () => {
+			console.log('[worker] install started');
+
+			// await loadConfig();
+
+			const cache = await caches.open(CACHE_NAME);
+
+			// 1. Map assets to Request objects that bypass old service worker caches
+			const requests = MANIFEST_ASSETS.map((url) => new Request(url, { cache: 'reload' }));
+
+			try {
+				// 2. Atomic install: fills cache entirely, or fails completely if one file is missing
+				await cache.addAll(requests);
+				console.log('[worker] all assets cached successfully');
+
+				// Only skip waiting if the entire cache was successfully built
+				self.skipWaiting();
+			} catch (err) {
+				console.error('[worker] Critical precache failed! Critical asset missing:', err);
+				// Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
+			}
+		})()
+	);
+});
+
+self.addEventListener('message', (event) => {
+	if (event.data && event.data.type === 'GET_CACHE_NAME') {
+		// Respond directly to the specific frontend window/tab that asked
+		event.ports[0].postMessage({ cacheName: CACHE_NAME });
+	} else if (event.data && event.data.type === 'GET_CACHE_VERSION') {
+		// Respond directly to the specific frontend window/tab that asked
+		event.ports[0].postMessage({ cacheName: CACHE_VERSION });
+	}
+
+});
+
+// Activate: clean up old caches and take control of all pages
+self.addEventListener('activate', (event) => {
+	console.log('[worker] activate');
+
+	// Create the async task block
+	const activationTask = async () => {
+		// await loadConfig();
+
+		const keyList = await caches.keys();
+		for (const key of keyList) {
+			if (key.includes(CACHE_PREFIX) && key !== CACHE_NAME) {
+				/* eslint-disable no-await-in-loop */
+				await caches.delete(key);
+			}
+		}
+
+		await self.clients.claim();
+	};
+
+	// Hand the executed promise directly to the event
+	event.waitUntil(activationTask());
+});
+
+// Fetch: cache-first for static assets, network-first for API
+self.addEventListener('fetch', (event) => {
+	const url = new URL(event.request.url);
+
+	// Skip /assets/ — handled separately (e.g., book content)
+	if (url.pathname.startsWith('/assets/')) return;
+
+	// API endpoints: network-first with cache fallback
+	if (url.pathname.includes('backend.php')) {
+		event.respondWith(
+			(async () => {
+				try {
+					const networkResp = await fetch(event.request);
+
+					if (networkResp.ok) {
+						const cache = await caches.open(CACHE_NAME);
+						await cache.put(networkResp.url, networkResp.clone());
+					}
+
+					return networkResp;
+				} catch (err) {
+					// Network failed, try to get the cached API response
+					const cachedResp = await caches.match(event.request);
+					if (cachedResp) return cachedResp;
+
+					// Both failed, return the offline fallback page (Removed redundant await here)
+					return caches.match('/offline.html');
+				}
+			})()
+		);
+		return;
+	}
+
+	// Static assets: cache-first with background update (Stale-While-Revalidate)
+	event.respondWith(
+		(async () => {
+			const cache = await caches.open(CACHE_NAME);
+			const cached = await cache.match(event.request);
+
+			if (cached) {
+				// Fire background network check without waiting for it (no await)
+				fetch(event.request)
+					.then((networkResp) => {
+						if (networkResp.ok) cache.put(event.request, networkResp.clone());
+					})
+					.catch((e) => console.warn('[worker] Background sync failed:', e));
+
+				// Return cached asset immediately
+				return cached;
+			}
+
+			// Cache miss: fetch from network and cache it
+			const networkResp = await fetch(event.request);
+			if (networkResp.ok) {
+				await cache.put(event.request, networkResp.clone());
+			}
+			return networkResp;
+		})()
+	);
+});

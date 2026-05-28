@@ -33,18 +33,31 @@ const JS_FILES = [
 	'src/reader.js'
 ];
 
+// Files that should be precached by the service worker
+// These are the actual output files produced by the build
+const CACHE_ASSETS = [
+  'dist/app-libs.min.js',
+  'dist/app.min.js',
+  'dist/app.min.css',
+  'dist/reader_iframe.min.css',
+  'manifest.json',
+  'worker.js',
+  'offline.html',
+  'read.html',
+  'index.php',
+];
+
 async function buildLibs() {
 	console.log('building libs...');
 
   const content = LIB_FILES.map(f => readFileSync(f, 'utf8')).join('\n');
 
-  await esbuild.build({
-    stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
-    bundle: false,
+	await esbuild.build({
+		stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
 		minify: true,
-    outfile: 'dist/app-libs.min.js',
-    logLevel: 'silent',
-  });
+		outfile: 'dist/app-libs.min.js',
+	});
 
 	console.log('libs build done.');
 }
@@ -52,15 +65,45 @@ async function buildLibs() {
 async function buildApp() {
 	console.log('building app...');
 
-  const content = JS_FILES.map(f => readFileSync(f, 'utf8')).join('\n');
+	const content = JS_FILES.map(f => readFileSync(f, 'utf8')).join('\n');
 
-  await esbuild.build({
-    stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
-    bundle: false,
+	const CACHE_VERSION = `v${Date.now()}`;
+
+	await esbuild.build({
+		stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
 		minify: true,
-    outfile: 'dist/app.min.js',
-    logLevel: 'silent',
-  });
+		outfile: 'dist/app.min.js',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+		}
+	});
+
+	console.log('building service worker...');
+
+	const workerContent = readFileSync("src/worker.js");
+
+	const MANIFEST_ASSETS = CACHE_ASSETS;
+
+	// Add fonts and images
+	try {
+		const { globSync } = await import('glob');
+		MANIFEST_ASSETS.push(...globSync('lib/fonts/*'));
+		MANIFEST_ASSETS.push(...globSync('img/*.png'));
+	} catch {
+		// glob not available, skip
+	}
+
+	await esbuild.build({
+		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
+		minify: true,
+		outfile: 'worker.js',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+			'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
+    	}
+	});
 
 	console.log('app build done.');
 }
@@ -116,4 +159,5 @@ if (isWatch) {
 
 	chokidar.watch(['css/**/*.less'], { ignoreInitial: true })
 		.on('change', () => { buildCSS(); });
+
 }

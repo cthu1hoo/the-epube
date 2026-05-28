@@ -31,7 +31,7 @@
 
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker
-					.register('worker.js')
+					.register('dist/worker.min.js')
 					.then(function() {
 						console.log("service worker registered");
 
