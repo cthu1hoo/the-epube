@@ -55,8 +55,6 @@ final class CoverHandlerTest extends ApiTestCase
 			'id' => 3,
 		], false);
 
-		print_r($headers);
-
 		$this->assertEquals(200, $status);
 		$this->assertArrayHasKey('Cache-control', $headers);
 		$this->assertStringContainsString('max-age=', $headers['Cache-control'] ?? '');
