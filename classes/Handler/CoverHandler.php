@@ -27,16 +27,16 @@ class CoverHandler implements RequestHandlerInterface, AuthRequired
 					->withHeader('Cache-control', "max-age=" . STATIC_EXPIRES)
 					->withHeader("Expires", gmdate("D, d M Y H:i:s \G\M\T", time()+STATIC_EXPIRES))
 					->withHeader("Last-Modified", gmdate("D, d M Y H:i:s \G\M\T", filemtime($filename)))
-					->withBody(readfile($filename) ?: '');
+					->withBody(file_get_contents($filename) ?: '');
 			} else {
 				return (new Response())
 					->withStatus(404)
-					->withBody("File not found.");
+					->withBody(json_encode(["error" => "Not found."]));
 			}
 		}
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("File not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

@@ -1,6 +1,4 @@
 <?php
-	header("Content-type: text/json");
-
 	require_once __DIR__ . "/include/common.php";
 	require_once __DIR__ . "/include/sessions.php";
 

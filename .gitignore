@@ -9,4 +9,5 @@
 /vendor/**/.git
 /.phpstan-tmp
 /.phpunit.result.cache
+/TESTS.md
 

@@ -35,7 +35,10 @@ class LoginHandler implements RequestHandlerInterface
 		$_SESSION["pass_hash"] = sha1($user->pass);
 		$_SESSION["csrf_token"] = bin2hex(random_bytes(16));
 
-		return ["owner" => $username];
+		setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
+			"/", "", Config::is_server_https());
+
+		return ["result" => "ok", "user" => $username, "csrf_token" => $_SESSION["csrf_token"]];
 	}
 
 	private function doOidcLogin(): void
@@ -92,7 +95,10 @@ class LoginHandler implements RequestHandlerInterface
 			$_SESSION["pass_hash"] = sha1($user->pass);
 			$_SESSION["csrf_token"] = bin2hex(random_bytes(16));
 
-			return ["owner" => $username];
+			setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
+				"/", "", Config::is_server_https());
+
+			return ["result" => "ok", "user" => $username, "csrf_token" => $_SESSION["csrf_token"]];
 
 		} catch (\Exception $e) {
 			return ["error" => "OIDC Error: " . $e->getMessage()];
@@ -139,7 +145,7 @@ class LoginHandler implements RequestHandlerInterface
 
 			return (new Response())
 				->withHeader("Location", Config::get_self_url() . "/index.php")
-				->withBody(json_encode(["result" => "ok", "user" => $result["owner"]]));
+				->withBody(json_encode($result));
 		}
 
 		// Local username/password login
@@ -162,11 +168,11 @@ class LoginHandler implements RequestHandlerInterface
 			}
 
 			return (new Response())
-				->withBody(json_encode(["result" => "ok", "user" => $result["owner"]]));
+				->withBody(json_encode($result));
 		}
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("Not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

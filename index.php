@@ -21,9 +21,6 @@
 		exit;
 	}
 
-	setcookie("epube_csrf_token", $_SESSION["csrf_token"], time() + Config::get(Config::SESSION_LIFETIME),
-		"/", "", Config::is_server_https());
-
 	$check_files_mtime = [
 		'manifest.json',
 		'worker.js',

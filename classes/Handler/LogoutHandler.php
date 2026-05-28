@@ -13,6 +13,6 @@ class LogoutHandler implements RequestHandlerInterface, AuthRequired
 	public function handle(Request $request): Response
 	{
 		logout_user();
-		return (new Response())->withBody(json_encode(["result" => "OK"]));
+		return (new Response())->withBody(json_encode(["result" => "ok"]));
 	}
 }

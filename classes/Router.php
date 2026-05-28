@@ -25,7 +25,7 @@ class Router
 		if (!$handler) {
 			$response = (new Response())
 				->withStatus(404)
-				->withBody("Method not found.");
+				->withBody(json_encode(["error" => "Method not found"]));
 			$response->send();
 			exit;
 		}
@@ -34,7 +34,7 @@ class Router
 		if ($handler instanceof AuthRequired && empty($_SESSION["owner"])) {
 			$response = (new Response())
 				->withStatus(401)
-				->withBody("Unauthorized");
+				->withBody(json_encode(["error" => "Unauthorized"]));
 			$response->send();
 			exit;
 		}

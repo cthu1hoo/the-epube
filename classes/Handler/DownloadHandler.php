@@ -25,12 +25,12 @@ class DownloadHandler implements RequestHandlerInterface, AuthRequired
 				return (new Response())
 					->withHeader("Content-type", mime_content_type($filename))
 					->withHeader("Content-Disposition", 'attachment; filename="' . basename($filename) . '"')
-					->withBody(readfile($filename) ?: '');
+					->withBody(file_get_contents($filename) ?: '');
 			}
 		}
 
 		return (new Response())
 			->withStatus(404)
-			->withBody("File not found.");
+			->withBody(json_encode(["error" => "Not found."]));
 	}
 }

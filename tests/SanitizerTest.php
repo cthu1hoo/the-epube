@@ -151,13 +151,6 @@ final class SanitizerTest extends TestCase {
 		$this->assertStringNotContainsString('src="relative.png"', $result);
 	}
 
-	public function test_sanitize_sanitizes_source_src(): void {
-		// source is an allowed tag with src attribute, src gets sanitized
-		// DOMDocument::loadHTML() is very picky about <source> - it requires <video> parent
-		// which itself is not recognized. Skip this test in offline mode.
-		$this->markTestSkipped('DOMDocument does not support <source> tag in isolation');
-	}
-
 	public function test_sanitize_allows_allowed_tags(): void {
 		// Note: not all HTML5 tags are valid in plain HTML context
 		// DOMDocument::loadHTML() does not recognize some HTML5 tags (footer, header, nav, section,
@@ -241,6 +234,12 @@ final class SanitizerTest extends TestCase {
 		$input = "  <p>hello</p>  ";
 		$result = Sanitizer::sanitize($input);
 		$this->assertEquals('<p>hello</p>', $result);
+	}
+
+	public function test_sanitize_strips_body_wrapper(): void {
+		$input = '<html><body><p>content</p></body></html>';
+		$result = Sanitizer::sanitize($input);
+		$this->assertEquals('<p>content</p>', $result);
 	}
 
 	// ---------------------------------------------------------------------------
@@ -429,12 +428,18 @@ final class SanitizerTest extends TestCase {
 	}
 
 	public function test_validate_idn_to_ascii(): void {
-		$this->markTestSkipped('idn_to_ascii() not available in this environment');
+		$result = Sanitizer::validate('http://пример.com/path');
+		$this->assertEquals('http://xn--e1afmkfd.com/path', $result);
 	}
 
 	public function test_validate_url_with_encoded_path(): void {
 		$result = Sanitizer::validate('http://example.com/path%20with%20spaces');
 		$this->assertNotFalse($result);
+	}
+
+	public function test_validate_idn_to_ascii_chinese(): void {
+		$result = Sanitizer::validate('http://例子.测试/path');
+		$this->assertStringContainsString('xn--', $result);
 	}
 
 	public function test_validate_strips_whitespace(): void {
@@ -488,13 +493,4 @@ final class SanitizerTest extends TestCase {
 		$result = Sanitizer::build_url($parts);
 		$this->assertEquals('http://example.com', $result);
 	}
-
-	public function test_resolve_redirects_no_redirect(): void {
-		$this->markTestSkipped('Network access not available in test environment');
-	}
-
-	public function test_resolve_redirects_too_many_redirects(): void {
-		$this->markTestSkipped('Network access not available in test environment');
-	}
-
 }

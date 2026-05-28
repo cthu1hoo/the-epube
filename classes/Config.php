@@ -66,7 +66,8 @@ class Config {
 		//
 	}
 
-	function __construct() {
+	/** load data from environment variables */
+	function reload(): void {
 		$ref = new ReflectionClass(get_class($this));
 
 		foreach ($ref->getConstants() as $const => $cvalue) {
@@ -75,9 +76,32 @@ class Config {
 
 				list ($defval, $deftype) = self::_DEFAULTS[$const];
 
-				$this->params[$cvalue] = [ self::cast_to(!empty($override) ? $override : $defval, $deftype), $deftype ];
+				$this->params[$cvalue] = [ self::cast_to($override !== false ? $override : $defval, $deftype), $deftype ];
 			}
 		}
+	}
+
+	/** this is primarily needed for tests, normally global config is not changed at runtime */
+	static function set(string $key, mixed $value): bool {
+		if (!getenv('IS_INTEGRATION_TESTING') && !getenv('IS_TESTING')) {
+			user_error("This method is only available for tests.", E_USER_WARNING);
+
+			return false;
+		} if (array_key_exists($key, self::_DEFAULTS)) {
+			list ($defval, $deftype) = self::_DEFAULTS[$key];
+
+			self::get_instance()->params[$key] = [self::cast_to($value, $deftype), $deftype];
+
+			return true;
+		} else {
+			user_error("Requested to set unknown global config variable: {$key}", E_USER_WARNING);
+
+			return false;
+		}
+	}
+
+	function __construct() {
+		$this->reload();
 	}
 
 	/* package maintainers who don't use git: if version_static.txt exists in tt-rss root
