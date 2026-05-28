@@ -28,10 +28,10 @@ final class CoverHandlerTest extends ApiTestCase
 		]);
 		$this->assertEquals(200, $status);
 
-		[$status, $body, $headers] = $this->postRaw($this->apiUrl, [
+		[$status, $body, $headers] = $this->post($this->apiUrl, [
 			'op' => 'cover',
 			'id' => 2, // Adventures of Huckleberry Finn
-		]);
+		], false);
 
 		$this->assertEquals(200, $status);
 		$this->assertStringContainsString('image/jpeg', $headers['Content-type'] ?? '');
@@ -50,10 +50,10 @@ final class CoverHandlerTest extends ApiTestCase
 		]);
 		$this->assertEquals(200, $status);
 
-		[$status, $body, $headers] = $this->postRaw($this->apiUrl, [
+		[$status, $body, $headers] = $this->post($this->apiUrl, [
 			'op' => 'cover',
 			'id' => 3,
-		]);
+		], false);
 
 		print_r($headers);
 
@@ -116,10 +116,10 @@ final class CoverHandlerTest extends ApiTestCase
 		]);
 		$this->assertEquals(200, $status);
 
-		[$status, $body, $headers] = $this->postRaw($this->apiUrl, [
+		[$status, $body, $headers] = $this->post($this->apiUrl, [
 			'op' => 'cover',
 			'id' => 0,
-		]);
+		], false);
 
 		$this->assertEquals(404, $status);
 	}
@@ -134,10 +134,10 @@ final class CoverHandlerTest extends ApiTestCase
 		]);
 		$this->assertEquals(200, $status);
 
-		[$status, $body, $headers] = $this->postRaw($this->apiUrl, [
+		[$status, $body, $headers] = $this->post($this->apiUrl, [
 			'op' => 'cover',
 			'id' => -1,
-		]);
+		], false);
 
 		$this->assertEquals(404, $status);
 	}

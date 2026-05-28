@@ -19,55 +19,17 @@ abstract class ApiTestCase extends TestCase {
 	}
 
 	/**
-	 * Make an HTTP POST request and return [status_code, decoded_body].
+	 * Make an HTTP POST request and return [status_code, decoded_body, headers].
+	 * Includes CSRF token automatically unless passed via $data
+	 *
 	 * @param array<string, string|int> $data
+	 * @param bool $parseJson parse returned body as JSON object
 	 * @return array<int, mixed>
 	 */
-	protected function post(string $endpoint, array $data): array
+	protected function post(string $endpoint, array $data, bool $parseJson = true): array
 	{
 
 		// allow overring automatic csrf_token to fail requests or w/e
-		if ($this->csrfToken && !isset($data['csrf_token']))
-			$data['csrf_token'] = $this->csrfToken;
-
-		$ch = curl_init($endpoint);
-		curl_setopt_array($ch, [
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_POST           => true,
-			CURLOPT_POSTFIELDS     => http_build_query($data),
-			CURLOPT_TIMEOUT        => 10,
-			CURLOPT_CONNECTTIMEOUT => 5,
-			CURLOPT_COOKIEFILE     => $this->cookieFile,
-			CURLOPT_COOKIEJAR      => $this->cookieFile
-		]);
-		$body    = curl_exec($ch);
-		$status  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		$errno   = curl_errno($ch);
-		$error   = curl_error($ch);
-		curl_close($ch);
-
-		if ($errno) {
-			$this->fail("cURL error ($errno): $error");
-		}
-
-		/** @var array<string, mixed>|null $decoded */
-		$decoded = json_decode($body, true);
-
-		if (isset($decoded["csrf_token"]))
-			$this->csrfToken = $decoded["csrf_token"];
-
-		return [$status, $decoded ?? []];
-	}
-
-	/**
-	 * Make an HTTP POST request and return [status_code, raw_body, headers].
-	 * Useful for endpoints that return non-JSON (e.g., binary image data).
-	 * @param array<string, string|int> $data
-	 * @return array{0: int, 1: string, 2: array<string, string>}
-	 */
-	protected function postRaw(string $endpoint, array $data): array
-	{
-		// allow overriding automatic csrf_token to fail requests or w/e
 		if ($this->csrfToken && !isset($data['csrf_token']))
 			$data['csrf_token'] = $this->csrfToken;
 
@@ -83,9 +45,9 @@ abstract class ApiTestCase extends TestCase {
 			CURLOPT_HEADER         => true,
 		]);
 		$response = curl_exec($ch);
-		$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		$errno    = curl_errno($ch);
-		$error    = curl_error($ch);
+		$status  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$errno   = curl_errno($ch);
+		$error   = curl_error($ch);
 		curl_close($ch);
 
 		if ($errno) {
@@ -110,6 +72,17 @@ abstract class ApiTestCase extends TestCase {
 			}
 		}
 
-		return [$status, $body, $headers];
+		if ($parseJson) {
+			/** @var array<string, mixed>|null $decoded */
+			$decoded = json_decode($body, true);
+
+			if (isset($decoded["csrf_token"]))
+				$this->csrfToken = $decoded["csrf_token"];
+
+			return [$status, $decoded ?? [], $headers];
+
+		} else {
+			return [$status, $body, $headers];
+		}
 	}
 }

@@ -6,6 +6,7 @@ class Response
 	/** @var array<string, string> */
 	private array $headers = [];
 	private string $body = '';
+	private string $contentType = "text/json";
 
 	public function withStatus(int $code, string $reasonPhrase = ''): self
 	{
@@ -35,11 +36,20 @@ class Response
 
 	public function send(): void
 	{
+		$contentTypeFound = false;
+
 		if ($this->headers) {
 			foreach ($this->headers as $name => $value) {
 				header("$name: $value");
+
+				if (strtolower($name) === "content-type")
+					$contentTypeFound = true;
 			}
 		}
+
+		if (!$contentTypeFound)
+			header("Content-type: {$this->contentType}");
+
 		http_response_code($this->status);
 		echo $this->body;
 	}
