@@ -21,26 +21,6 @@
 		exit;
 	}
 
-	$check_files_mtime = [
-		'manifest.json',
-		'worker.js',
-		'img/ic_launcher_web.png',
-		'img/favicon.png',
-		'read.html',
-		'dist/app.min.js',
-		'dist/app.min.css',
-		'dist/app-libs.min.js',
-		'dist/reader_iframe.min.css',
-		'offline.html',
-		'lib/bootstrap/v3/css/bootstrap-theme.min.css',
-		'lib/bootstrap/v3/css/bootstrap.min.css',
-		'lib/bootstrap/v3/css/theme-dark.min.css',
-		'lib/bootstrap/v3/fonts/glyphicons-halflings-regular.woff2'
-	];
-
-	$check_files_mtime = array_merge($check_files_mtime, glob('lib/fonts/*'));
-	$check_files_mtime = array_filter($check_files_mtime, "file_exists");
-
 	$build_timestamp = filemtime("dist/app.min.js");
 
 	$mode = htmlspecialchars($_REQUEST["mode"] ?? "");
@@ -54,13 +34,15 @@
 	<link href="lib/bootstrap/v3/css/bootstrap.min.css" rel="stylesheet" media="screen">
 	<link id="theme_css" href="lib/bootstrap/v3/css/theme-dark.min.css" rel="stylesheet" media="screen">
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
 	<script src="dist/app-libs.min.js"></script>
+	<script src="dist/app.min.js"></script>
+
 	<title>The Epube</title>
 	<link type="text/css" rel="stylesheet" media="screen" href="dist/app.min.css" />
 	<link rel="shortcut icon" type="image/png" href="img/favicon.png" />
 	<link rel="manifest" href="manifest.json">
 	<meta name="mobile-web-app-capable" content="yes">
-	<script src="dist/app.min.js"></script>
 	<script type="text/javascript">
 		'use strict';
 
@@ -73,10 +55,7 @@
 					console.log("service worker registered");
 
 					$(document).ready(function() {
-						App.cached_urls = JSON.parse('<?= json_encode($check_files_mtime) ?>');
 						App.index_mode = "<?= $mode ?>";
-						App.version = "<?= Config::get_version(true) ?>";
-						App.buildTimestamp = "<?= $build_timestamp ?>";
 						App.index_query = "<?= $query ?>";
 						App.index_offset = <?= $offset ?>;
 						App.init();
@@ -128,9 +107,9 @@
 		</form>
 
 		<ul class="nav navbar-nav navbar-right">
-			<li><a href="#" title="Refresh script cache" class="refresh_cache_link">
+			<!-- <li><a href="#" title="Refresh script cache" class="refresh_cache_link">
 				<span class="glyphicon glyphicon-refresh"></span> <span class='hidden-sm hidden-md hidden-lg'>Refresh script cache</span></a></li>
-			</li>
+			</li> -->
 			<?php if ($mode !== "favorites") { ?>
 				<li><a href="#" class="logout_link" title="Log out">
 					<span class="glyphicon glyphicon-log-out"></span> <span class='hidden-sm hidden-md hidden-lg'>Log out</span>

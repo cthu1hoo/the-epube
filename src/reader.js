@@ -28,6 +28,8 @@ class ReaderClass extends AppCommon {
 
 	_prevent_lastread;
 
+	version = BUILD_CACHE_VERSION;
+
 	/**
 	 * @type {ePub.Book}
 	 */
@@ -108,6 +110,8 @@ class ReaderClass extends AppCommon {
 	}
 
 	async init() {
+		console.log('version', this.version, 'current, worker', await this.getActiveCacheVersion());
+
 		this.csrf_token = Cookie.get('epube_csrf_token');
 
 		/** global setupCsrfPrefilter */
@@ -149,7 +153,7 @@ class ReaderClass extends AppCommon {
 			this.onTouchEnd(evt);
 		});
 
-		const load_failed = await this.loader.init();
+		const load_failed = await this.loader.init(this);
 
 		console.log('[init] load failed', load_failed);
 
@@ -692,11 +696,7 @@ class ReaderClass extends AppCommon {
 				});
 			}
 
-			const stamp = await localforage.getItem("epube.cache-timestamp");
-			const version = await localforage.getItem("epube.cache-version");
-
-			$(".last-mod-timestamp").html(`${version}
-				&mdash; ${parseInt(stamp) ? new Date(stamp*1000).toLocaleString("en-GB") : "Unknown"}
+			$(".last-mod-timestamp").html(`${this.version}
 				(${this.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
 				`);
 
@@ -1719,59 +1719,67 @@ class ReaderClass extends AppCommon {
 }
 
 class ReaderLoader {
-	_res_data = [];
+	_res_data = {};
 
-	CACHE_NAME = 'epube-v3';
+	/**
+	 * @param {ReaderClass} app
+	 */
+	async init(app) {
+		const cacheName = await app.getActiveCacheName();
 
-	async init() {
+		console.log('loader init for cache:', cacheName);
+
 		if (typeof EpubeApp != "undefined") {
 			$("body").addClass("epube-app");
 		}
 
-		// we need to manually provide resources for reader iframe because service worker fetch() handler doesn't work inside iframes (chrome bug?)
+		// Reader runs inside an iframe where the service worker can't intercept requests.
+		// We read resources directly from the cache (no network) and inject them into the iframe.
+
+		const cache = await caches.open(cacheName);
+		const cacheKeys = await cache.keys();
 
 		const promises = [];
-		let load_failed = false;
+		let loadFailed = false;
 
-		const cache = await caches.open(this.CACHE_NAME);
-		const cache_keys = await cache.keys();
+		for (const req of cacheKeys) {
+			// Skip API responses — we only need static assets for the iframe
+			if (req.url.match(/backend\.php/)) continue;
 
-		cache_keys.forEach((req) => {
-			if (!req.url.match('backend\.php')) {
-				console.log('[loader] loading resource', req.url);
-				const promise = fetch(req.url).then(async (resp) => {
-					if (resp.ok) {
-						const url = new URL(resp.url);
-						url.searchParams.delete("ts");
-
-						if (resp.url.match('\\.ttf|\\.otf')) {
-							const blob = await resp.blob();
-							console.log('[loader] storing blob', url.href);
-
-							this._res_data[url.toString()] = URL.createObjectURL(blob);
-						} else {
-							const text = await resp.text();
-							console.log('[loader] storing text', url.href);
-
-							this._res_data[url.toString()] = text;
-						}
-					} else {
-						console.warn('[loader] failed for resource', req.url, resp);
-
-						$(".loading-message").html(`Unable to load resource.<br/><small>${req.url}</small>`);
-
-						load_failed = true;
-					}
-				});
-
-				promises.push(promise);
+			const response = await cache.match(req.url);
+			if (!response) {
+				console.warn('[loader] cache miss for', req.url);
+				loadFailed = true;
+				continue;
 			}
-		});
+
+			const url = new URL(req.url);
+			url.searchParams.delete("ts");
+			const key = url.toString();
+
+			let promise;
+			if (req.url.match(/\.(ttf|otf)$/)) {
+				promise = response.blob().then((blob) => {
+					this._res_data[key] = URL.createObjectURL(blob);
+				});
+			} else {
+				promise = response.text().then((text) => {
+					this._res_data[key] = text;
+				});
+			}
+
+			promises.push(promise.catch((err) => {
+				console.warn('[loader] failed to read', req.url, err);
+				loadFailed = true;
+			}));
+		}
 
 		await Promise.allSettled(promises);
 
-		console.log('[loader] resource load complete, failed: ', load_failed);
+		if (Object.keys(this._res_data).length === 0) loadFailed = true;
 
-		return load_failed;
+		console.log('[loader] loaded', Object.keys(this._res_data).length, 'resources, failed:', loadFailed);
+
+		return loadFailed;
 	}
 }

@@ -10,6 +10,10 @@ module.exports = {
     "parserOptions": {
         "ecmaVersion": 2022
     },
+	"globals": {
+		"BUILD_CACHE_VERSION": "readonly",
+		"BUILD_MANIFEST_ASSETS": "readonly",
+	},
     "rules": {
         "accessor-pairs": "error",
         "array-bracket-newline": "off",
