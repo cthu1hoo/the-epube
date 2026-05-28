@@ -1,28 +1,16 @@
+/// <reference lib="webworker" />
+
+/** @type {ServiceWorkerGlobalScope} */
+const sw = (/** @type {any} */ (self));
+
 const CACHE_PREFIX = 'epube';
 
 const CACHE_VERSION = BUILD_CACHE_VERSION;
 const CACHE_NAME = CACHE_PREFIX + "-" + CACHE_VERSION;
 const MANIFEST_ASSETS = BUILD_MANIFEST_ASSETS;
 
-/* async function loadConfig() {
-	if (CACHE_NAME) return;
-
-	try {
-		const resp = await fetch('/cache-manifest.json');
-		const config = await resp.json();
-		CACHE_VERSION = config.version;
-		CACHE_NAME = CACHE_PREFIX + '-' + config.version;
-		MANIFEST_ASSETS = config.assets;
-		console.log('[worker] CACHE_NAME:', CACHE_NAME);
-	} catch (err) {
-		console.error('[worker] failed to load cache manifest:', err);
-		CACHE_NAME = CACHE_PREFIX + '-v0';
-		MANIFEST_ASSETS = [];
-	}
-} */
-
 // Install: precache all assets from manifest
-self.addEventListener('install', (event) => {
+sw.addEventListener('install', (event) => {
 	event.waitUntil(
 		(async () => {
 			console.log('[worker] install started', CACHE_NAME);
@@ -40,7 +28,7 @@ self.addEventListener('install', (event) => {
 				console.log('[worker] all assets cached successfully');
 
 				// Only skip waiting if the entire cache was successfully built
-				self.skipWaiting();
+				sw.skipWaiting();
 			} catch (err) {
 				console.error('[worker] Critical precache failed! Critical asset missing:', err);
 				// Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
@@ -49,7 +37,7 @@ self.addEventListener('install', (event) => {
 	);
 });
 
-self.addEventListener('message', (event) => {
+sw.addEventListener('message', (event) => {
 	if (event.data && event.data.type === 'GET_CACHE_NAME') {
 		// Respond directly to the specific frontend window/tab that asked
 		event.ports[0].postMessage({ cacheName: CACHE_NAME });
@@ -61,7 +49,7 @@ self.addEventListener('message', (event) => {
 });
 
 // Activate: clean up old caches and take control of all pages
-self.addEventListener('activate', (event) => {
+sw.addEventListener('activate', (event) => {
 	console.log('[worker] activate');
 
 	// Create the async task block
@@ -76,7 +64,7 @@ self.addEventListener('activate', (event) => {
 			}
 		}
 
-		await self.clients.claim();
+		await sw.clients.claim();
 	};
 
 	// Hand the executed promise directly to the event
@@ -84,7 +72,7 @@ self.addEventListener('activate', (event) => {
 });
 
 // Fetch: cache-first for static assets, network-first for API
-self.addEventListener('fetch', (event) => {
+sw.addEventListener('fetch', (event) => {
 	const url = new URL(event.request.url);
 
 	// console.log('[fetch]', url);
@@ -95,6 +83,7 @@ self.addEventListener('fetch', (event) => {
 	// request specific API endpoints from the network if possible and cache them locally
 	if (url.pathname.match('backend.php\\?op=(cover|getinfo)')) {
 		event.respondWith(
+			// @ts-ignore-next-line
 			(async () => {
 				try {
 					const networkResp = await fetch(event.request);
@@ -118,6 +107,7 @@ self.addEventListener('fetch', (event) => {
 	// index & read UI: online first; if offline, map index pages to offline.html & map all read.html?* to offline read.html
 	if (url.pathname == "/" || url.pathname.match("index.php|offline.html|read.html")) {
 		event.respondWith(
+			// @ts-ignore-next-line
 			(async () => {
 				try {
 					const networkResp = await fetch(event.request);
