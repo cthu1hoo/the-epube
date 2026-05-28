@@ -44,7 +44,6 @@ const CACHE_ASSETS = [
   'worker.js',
   'offline.html',
   'read.html',
-  'index.php',
 ];
 
 async function buildLibs() {
@@ -83,7 +82,7 @@ async function buildApp() {
 
 	const workerContent = readFileSync("src/worker.js");
 
-	const MANIFEST_ASSETS = CACHE_ASSETS;
+	let MANIFEST_ASSETS = CACHE_ASSETS;
 
 	// Add fonts and images
 	try {
@@ -93,6 +92,9 @@ async function buildApp() {
 	} catch {
 		// glob not available, skip
 	}
+
+	// deduplicate
+	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
 
 	await esbuild.build({
 		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },

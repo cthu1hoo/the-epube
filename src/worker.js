@@ -25,7 +25,7 @@ const MANIFEST_ASSETS = BUILD_MANIFEST_ASSETS;
 self.addEventListener('install', (event) => {
 	event.waitUntil(
 		(async () => {
-			console.log('[worker] install started');
+			console.log('[worker] install started', CACHE_NAME);
 
 			// await loadConfig();
 
@@ -87,11 +87,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
 	const url = new URL(event.request.url);
 
-	// Skip /assets/ — handled separately (e.g., book content)
+	// console.log('[fetch]', url);
+
+	// /assets/ belong to android app
 	if (url.pathname.startsWith('/assets/')) return;
 
-	// API endpoints: network-first with cache fallback
-	if (url.pathname.includes('backend.php')) {
+	// request specific API endpoints from the network if possible and cache them locally
+	if (url.pathname.match('backend.php\\?op=(cover|getinfo)')) {
 		event.respondWith(
 			(async () => {
 				try {
@@ -107,28 +109,52 @@ self.addEventListener('fetch', (event) => {
 					// Network failed, try to get the cached API response
 					const cachedResp = await caches.match(event.request);
 					if (cachedResp) return cachedResp;
-
-					// Both failed, return the offline fallback page (Removed redundant await here)
-					return caches.match('/offline.html');
 				}
 			})()
 		);
 		return;
 	}
 
-	// Static assets: cache-first with background update (Stale-While-Revalidate)
+	// index & read UI: online first; if offline, map index pages to offline.html & map all read.html?* to offline read.html
+	if (url.pathname == "/" || url.pathname.match("index.php|offline.html|read.html")) {
+		event.respondWith(
+			(async () => {
+				try {
+					const networkResp = await fetch(event.request);
+
+					if (networkResp.ok) {
+						const cache = await caches.open(CACHE_NAME);
+						await cache.put(networkResp.url, networkResp.clone());
+					}
+
+					return networkResp;
+				} catch (err) {
+					// i.e. read.html?id=1234&b=1234
+					if (url.pathname.includes("read.html")) {
+						return caches.match("read.html");
+					} else {
+						return caches.match('/offline.html');
+					}
+				}
+			})()
+		);
+
+		return;
+	}
+
+	// everything else: cache-first with network fallback
 	event.respondWith(
 		(async () => {
 			const cache = await caches.open(CACHE_NAME);
 			const cached = await cache.match(event.request);
 
 			if (cached) {
-				// Fire background network check without waiting for it (no await)
+				// if cached, try to update: fire background network check without waiting for it (no await)
 				fetch(event.request)
 					.then((networkResp) => {
 						if (networkResp.ok) cache.put(event.request, networkResp.clone());
 					})
-					.catch((e) => console.warn('[worker] Background sync failed:', e));
+					.catch((e) => console.warn('[worker] Background update failed:', e));
 
 				// Return cached asset immediately
 				return cached;
@@ -136,9 +162,11 @@ self.addEventListener('fetch', (event) => {
 
 			// Cache miss: fetch from network and cache it
 			const networkResp = await fetch(event.request);
-			if (networkResp.ok) {
+
+			/* if (networkResp.ok) { -- we don't cache all responses
 				await cache.put(event.request, networkResp.clone());
-			}
+			} */
+
 			return networkResp;
 		})()
 	);
