@@ -46,6 +46,8 @@ $definitions = [
 
 /**
  * Process a DEFINE command and return the response lines.
+ * @param array<string, array<string, string>> $definitions
+ * @return list<string>
  */
 function handleDefine(string $command, array $definitions): array
 {
@@ -106,6 +108,8 @@ function handleDefine(string $command, array $definitions): array
 
 /**
  * Process a single client connection.
+ * @param \Socket|resource $clientSocket
+ * @param array<string, array<string, string>> $definitions
  */
 function handleClient($clientSocket, array $definitions): void
 {
@@ -182,4 +186,5 @@ while (true) {
 	}
 }
 
+// @phpstan-ignore deadCode.unreachable
 socket_close($socket);
