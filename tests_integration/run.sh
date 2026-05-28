@@ -5,9 +5,10 @@
 # Orchestrates the full lifecycle:
 #   1. Start temporary PostgreSQL instance
 #   2. Create database and run schema migrations
-#   3. Start PHP development server
-#   4. Run PHPUnit integration tests
-#   5. Clean up everything
+#   3. Start dict mock server
+#   4. Start PHP development server
+#   5. Run PHPUnit integration tests
+#   6. Clean up everything
 #
 # Usage:
 #   ./tests_integration/run.sh [--cleanup-only] [--keep-db] [phpunit args...]
@@ -90,6 +91,13 @@ cleanup() {
 		wait "$PHP_SERVER2_PID" 2>/dev/null || true
 	fi
 
+	# Stop dict mock server
+	if [[ -n "${DICT_MOCK_PID:-}" ]] && kill -0 "$DICT_MOCK_PID" 2>/dev/null; then
+		log "Stopping dict mock server (pid $DICT_MOCK_PID) ..."
+		kill "$DICT_MOCK_PID" 2>/dev/null || true
+		wait "$DICT_MOCK_PID" 2>/dev/null || true
+	fi
+
 	# Stop PostgreSQL
 	if [[ -n "${PG_HELPER:-}" ]]; then
 		"$PG_HELPER" stop 2>/dev/null || true
@@ -105,6 +113,8 @@ cleanup() {
 
 	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
 	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
+	rm -f -- "$PROJECT_ROOT/tests_integration/dict_mock.log"
+
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -167,8 +177,35 @@ export XDEBUG_MODE=coverage
 $PHP_BIN ./update.php --update-schema=force-yes
 $PHP_BIN ./update.php --user-add "test:test"
 
-# Step 4: Start PHP development server
-log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
+# Step 4: Start dict mock server
+log "Step 4/6: Starting dict mock server ..."
+DICT_MOCK_PORT=9410
+nohup "$PHP_BIN" "$SCRIPT_DIR/dict_mock_server.php" "$DICT_MOCK_PORT" \
+	> "$PROJECT_ROOT/tests_integration/dict_mock.log" 2>&1 &
+DICT_MOCK_PID=$!
+export EPUBE_DICT_SERVER="127.0.0.1:$DICT_MOCK_PORT"
+
+# Wait for dict mock server to be ready
+for i in $(seq 1 20); do
+	if nc -z 127.0.0.1 "$DICT_MOCK_PORT" 2>/dev/null; then
+		# Verify dict protocol banner
+		BANNER=$(echo "" | nc -w 1 127.0.0.1 "$DICT_MOCK_PORT" -vv | head -1)
+
+		if [[ "$BANNER" == "120"* ]]; then
+			log "Dict mock server is ready on port $DICT_MOCK_PORT."
+			break
+		fi
+	fi
+	if (( i == 20 )); then
+		log "Dict mock server did not start in time."
+		cat "$PROJECT_ROOT/tests_integration/dict_mock.log" >&2
+		exit 1
+	fi
+	sleep 0.2
+done
+
+# Step 5: Start PHP development server
+log "Step 5/6: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
@@ -212,8 +249,8 @@ done
 # curl -vsL "http://localhost:$PHP_PORT1/login.php?op=perform-login&user=test&password=test"
 # curl -vs "http://localhost:$PHP_PORT1/backend.php?op=healthz"
 
-# Step 5: Run PHPUnit
-log "Step 5/5: Running PHPUnit integration tests ..."
+# Step 6: Run PHPUnit
+log "Step 6/6: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
 export API_URL="http://localhost:$PHP_PORT1/backend.php"
