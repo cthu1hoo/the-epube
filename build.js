@@ -4,10 +4,8 @@ import * as esbuild from 'esbuild';
 import { readFileSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import less from 'less';
-import cssnano from 'cssnano';
 import chokidar from 'chokidar';
 import path from 'path';
-import postcss from 'postcss';
 
 const LIB_FILES = [
   'lib/bootstrap/v3/js/jquery.js',
@@ -116,14 +114,13 @@ async function buildCSSfile(file) {
 
 		const source = readFileSync(file, 'utf-8');
 
+		const outputFile = "dist/" +  path.basename(file.replace(/\.less$/, '.min.css'));
 		const lessResult = await less.render(source, {
-			paths: [path.dirname(file)]
+			paths: [path.dirname(file)],
+			compress: true
 		});
 
-		const outputFile = "dist/" +  path.basename(file.replace(/\.less$/, '.min.css'));
-		const minified = await postcss([cssnano]).process(lessResult.css, { from: outputFile });
-
-		await writeFile(outputFile, minified.css);
+		await writeFile(outputFile, lessResult.css);
 
 	} catch (e) {
 		console.warn(`css build failed for ${file}: `, e.message || e);
