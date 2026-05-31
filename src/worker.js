@@ -11,153 +11,153 @@ const MANIFEST_ASSETS = BUILD_MANIFEST_ASSETS;
 
 // Install: precache all assets from manifest
 sw.addEventListener('install', (event) => {
-	event.waitUntil(
-		(async () => {
-			console.log('[worker] install started', CACHE_NAME);
+    event.waitUntil(
+        (async () => {
+            console.log('[worker] install started', CACHE_NAME);
 
-			// await loadConfig();
+            // await loadConfig();
 
-			const cache = await caches.open(CACHE_NAME);
+            const cache = await caches.open(CACHE_NAME);
 
-			// 1. Map assets to Request objects that bypass old service worker caches
-			const requests = MANIFEST_ASSETS.map((url) => new Request(url, { cache: 'reload' }));
+            // 1. Map assets to Request objects that bypass old service worker caches
+            const requests = MANIFEST_ASSETS.map((url) => new Request(url, { cache: 'reload' }));
 
-			try {
-				// 2. Atomic install: fills cache entirely, or fails completely if one file is missing
-				await cache.addAll(requests);
-				console.log('[worker] all assets cached successfully');
+            try {
+                // 2. Atomic install: fills cache entirely, or fails completely if one file is missing
+                await cache.addAll(requests);
+                console.log('[worker] all assets cached successfully');
 
-				// Only skip waiting if the entire cache was successfully built
-				sw.skipWaiting();
-			} catch (err) {
-				console.error('[worker] Critical precache failed! Critical asset missing:', err);
-				// Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
-			}
-		})()
-	);
+                // Only skip waiting if the entire cache was successfully built
+                sw.skipWaiting();
+            } catch (err) {
+                console.error('[worker] Critical precache failed! Critical asset missing:', err);
+                // Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
+            }
+        })()
+    );
 });
 
 sw.addEventListener('message', (event) => {
-	if (event.data && event.data.type === 'GET_CACHE_NAME') {
-		// Respond directly to the specific frontend window/tab that asked
-		event.ports[0].postMessage({ cacheName: CACHE_NAME });
-	} else if (event.data && event.data.type === 'GET_CACHE_VERSION') {
-		// Respond directly to the specific frontend window/tab that asked
-		event.ports[0].postMessage({ cacheName: CACHE_VERSION });
-	}
+    if (event.data && event.data.type === 'GET_CACHE_NAME') {
+        // Respond directly to the specific frontend window/tab that asked
+        event.ports[0].postMessage({ cacheName: CACHE_NAME });
+    } else if (event.data && event.data.type === 'GET_CACHE_VERSION') {
+        // Respond directly to the specific frontend window/tab that asked
+        event.ports[0].postMessage({ cacheName: CACHE_VERSION });
+    }
 
 });
 
 // Activate: clean up old caches and take control of all pages
 sw.addEventListener('activate', (event) => {
-	console.log('[worker] activate');
+    console.log('[worker] activate');
 
-	// Create the async task block
-	const activationTask = async () => {
-		// await loadConfig();
+    // Create the async task block
+    const activationTask = async () => {
+        // await loadConfig();
 
-		const keyList = await caches.keys();
-		for (const key of keyList) {
-			if (key.includes(CACHE_PREFIX) && key !== CACHE_NAME) {
-				/* eslint-disable no-await-in-loop */
-				await caches.delete(key);
-			}
-		}
+        const keyList = await caches.keys();
+        for (const key of keyList) {
+            if (key.includes(CACHE_PREFIX) && key !== CACHE_NAME) {
+                /* eslint-disable no-await-in-loop */
+                await caches.delete(key);
+            }
+        }
 
-		await sw.clients.claim();
-	};
+        await sw.clients.claim();
+    };
 
-	// Hand the executed promise directly to the event
-	event.waitUntil(activationTask());
+    // Hand the executed promise directly to the event
+    event.waitUntil(activationTask());
 });
 
 // Fetch: cache-first for static assets, network-first for API
 sw.addEventListener('fetch', (event) => {
-	const url = new URL(event.request.url);
+    const url = new URL(event.request.url);
 
-	// console.log('[fetch]', url);
+    // console.log('[fetch]', url);
 
-	// /assets/ belong to android app
-	if (url.pathname.startsWith('/assets/')) return;
+    // /assets/ belong to android app
+    if (url.pathname.startsWith('/assets/')) return;
 
-	// request specific API endpoints from the network if possible and cache them locally
-	if (url.pathname.match('backend.php\\?op=(cover|getinfo)')) {
-		event.respondWith(
-			// @ts-ignore-next-line
-			(async () => {
-				try {
-					const networkResp = await fetch(event.request);
+    // request specific API endpoints from the network if possible and cache them locally
+    if (url.pathname.match('backend.php\\?op=(cover|getinfo)')) {
+        event.respondWith(
+            // @ts-ignore-next-line
+            (async () => {
+                try {
+                    const networkResp = await fetch(event.request);
 
-					if (networkResp.ok) {
-						const cache = await caches.open(CACHE_NAME);
-						await cache.put(networkResp.url, networkResp.clone());
-					}
+                    if (networkResp.ok) {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(networkResp.url, networkResp.clone());
+                    }
 
-					return networkResp;
-				} catch (err) {
-					// Network failed, try to get the cached API response
-					const cachedResp = await caches.match(event.request);
-					if (cachedResp) return cachedResp;
-				}
-			})()
-		);
-		return;
-	}
+                    return networkResp;
+                } catch (err) {
+                    // Network failed, try to get the cached API response
+                    const cachedResp = await caches.match(event.request);
+                    if (cachedResp) return cachedResp;
+                }
+            })()
+        );
+        return;
+    }
 
-	// index & read UI: online first; if offline, map index pages to offline.html & map all read.html?* to offline read.html
-	if (url.pathname == "/" || url.pathname.match("index.php|offline.html|read.html")) {
-		event.respondWith(
-			// @ts-ignore-next-line
-			(async () => {
-				try {
-					const networkResp = await fetch(event.request);
+    // index & read UI: online first; if offline, map index pages to offline.html & map all read.html?* to offline read.html
+    if (url.pathname == "/" || url.pathname.match("index.php|offline.html|read.html")) {
+        event.respondWith(
+            // @ts-ignore-next-line
+            (async () => {
+                try {
+                    const networkResp = await fetch(event.request);
 
-					if (networkResp.ok) {
-						const cache = await caches.open(CACHE_NAME);
-						await cache.put(networkResp.url, networkResp.clone());
-					}
+                    if (networkResp.ok) {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(networkResp.url, networkResp.clone());
+                    }
 
-					return networkResp;
-				} catch (err) {
-					// i.e. read.html?id=1234&b=1234
-					if (url.pathname.includes("read.html")) {
-						return caches.match("read.html");
-					} else {
-						return caches.match('/offline.html');
-					}
-				}
-			})()
-		);
+                    return networkResp;
+                } catch (err) {
+                    // i.e. read.html?id=1234&b=1234
+                    if (url.pathname.includes("read.html")) {
+                        return caches.match("read.html");
+                    } else {
+                        return caches.match('/offline.html');
+                    }
+                }
+            })()
+        );
 
-		return;
-	}
+        return;
+    }
 
-	// everything else: cache-first with network fallback
-	event.respondWith(
-		(async () => {
-			const cache = await caches.open(CACHE_NAME);
-			const cached = await cache.match(event.request);
+    // everything else: cache-first with network fallback
+    event.respondWith(
+        (async () => {
+            const cache = await caches.open(CACHE_NAME);
+            const cached = await cache.match(event.request);
 
-			if (cached) {
-				// if cached, try to update: fire background network check without waiting for it (no await)
-				fetch(event.request)
-					.then((networkResp) => {
-						if (networkResp.ok) cache.put(event.request, networkResp.clone());
-					})
-					.catch((e) => console.warn('[worker] Background update failed:', e));
+            if (cached) {
+                // if cached, try to update: fire background network check without waiting for it (no await)
+                fetch(event.request)
+                    .then((networkResp) => {
+                        if (networkResp.ok) cache.put(event.request, networkResp.clone());
+                    })
+                    .catch((e) => console.warn('[worker] Background update failed:', e));
 
-				// Return cached asset immediately
-				return cached;
-			}
+                // Return cached asset immediately
+                return cached;
+            }
 
-			// Cache miss: fetch from network and cache it
-			const networkResp = await fetch(event.request);
+            // Cache miss: fetch from network and cache it
+            const networkResp = await fetch(event.request);
 
-			/* if (networkResp.ok) { -- we don't cache all responses
-				await cache.put(event.request, networkResp.clone());
-			} */
+            /* if (networkResp.ok) { -- we don't cache all responses
+                await cache.put(event.request, networkResp.clone());
+            } */
 
-			return networkResp;
-		})()
-	);
+            return networkResp;
+        })()
+    );
 });
