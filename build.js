@@ -102,7 +102,7 @@ async function buildApp() {
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
 			'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
-    	}
+		}
 	});
 
 	console.log('app build done.');
