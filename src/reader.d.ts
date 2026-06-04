@@ -14,9 +14,9 @@ interface NetworkError extends Error {
 declare type SwipeState = {
    active: boolean,
    startX: number,
-	startY: number,
-	startTime: number,
-	direction: 'left'|'right'|null
+    startY: number,
+    startTime: number,
+    direction: 'left'|'right'|null
 }
 
 declare type SwipeConfig = {
