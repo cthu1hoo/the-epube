@@ -1,23 +1,53 @@
 The Epube
 =========
 
-web EPUB reader using EPUB.js, Bootstrap, and Calibre.
+Self-hosted web EPUB reader backed by a Calibre library.
 
-Copyright (c) 2017 Andrew Dolgov (unless explicitly stated otherwise).
+Features
+--------
+
+- Reads metadata and books from a Calibre library (metadata.db + books directory)
+- Full EPUB reader with pagination, table of contents, and search within books
+- Offline/PWA support via service worker and IndexedDB caching
+- Reading progress tracking per user, synced between sessions
+- Favorites system
+- Multi-user authentication (local or OpenID Connect)
+- Downloads in any format Calibre holds (EPUB, MOBI, etc.)
+- Series and author browsing with search
+- Night mode, customizable font family/size/line-height
+- Word definition lookup via optional dictionary service (dictd)
 
 Requirements
-============
+------------
 
-* HTTPS: required for service workers to work
-* Docker
-* Calibre books directory and metadata.db
+- PHP 7.1+
+- SQLite or PostgreSQL
+- A Calibre library directory
+- HTTPS recommended (required for service worker registration)
 
-Acknowledgements
-================
+Installation
+------------
 
-Normal favicon from Silk icon pack - http://www.famfamfam.com/lab/icons/silk/
+1. Clone this repository.
+2. Copy `.env-dist` to `.env` and configure paths and credentials.
+3. Ensure the `db/` directory is writable (for SQLite) or set `EPUBE_DB_TYPE=pgsql` for PostgreSQL.
+4. Run `npm install && npm run build` and `composer install`.
+5. Run `php update.php --update-schema` to initialize the database.
+6. Point your web server at the repository root.
+
+Docker
+------
+
+Development and production deployment via docker-compose:
+
+    docker compose up
+
+The default setup includes PostgreSQL, the application, and an Nginx frontend.
+See `.env-dist` for configuration options.
 
 License
-=======
+-------
 
-GNU GPL version 3.
+GNU GPL version 3. See COPYING for details.
+
+Copyright (c) 2017 Andrew Dolgov (unless explicitly stated otherwise).
