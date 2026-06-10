@@ -1,7 +1,18 @@
 ARG PROXY_REGISTRY
-FROM ${PROXY_REGISTRY}nginx:alpine
+FROM ${PROXY_REGISTRY}nginxinc/nginx-unprivileged:1
+
+ENV DST_DIR=/var/www/html/books
 
 COPY .docker/web-nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY . ${DST_DIR}
+COPY .docker/app/index.php /var/www/html
+
+USER 0
+
+# Ensure r/o
+RUN chown -R root:root /var/www/html
+
+USER 101
 
 # By default, nginx will send the php requests to "app" server, but this server
 # name can be overridden at runtime by passing an APP_UPSTREAM env var
@@ -25,7 +36,3 @@ ENV RESOLVER=${RESOLVER:-127.0.0.11}
 # and put the result in /etc/nginx/nginx.conf (instead of /etc/nginx/conf.d/nginx.conf)
 # See https://github.com/docker-library/docs/tree/master/nginx#using-environment-variables-in-nginx-configuration-new-in-119
 ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx
-
-RUN chown -R nginx /var/log/nginx /var/cache/nginx /etc/nginx
-
-USER nginx

@@ -1,0 +1,15 @@
+.git/
+node_modules/
+tests/
+tests_integration/
+scripts/
+src/
+doc/
+docs/
+.vscode/
+phpunit*xml
+/*.md
+/package*json
+/.phpunit*
+/.phpstan*
+/docker-compose*yml
