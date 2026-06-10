@@ -31,9 +31,7 @@ Installation
 1. Clone this repository.
 2. Copy `.env-dist` to `.env` and configure paths and credentials.
 3. Ensure the `db/` directory is writable (for SQLite) or set `EPUBE_DB_TYPE=pgsql` for PostgreSQL.
-4. Run `npm install && npm run build` and `composer install`.
-5. Run `php update.php --update-schema` to initialize the database.
-6. Point your web server at the repository root.
+4. Point your web server at the repository root.
 
 Docker
 ------
