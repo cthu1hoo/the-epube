@@ -1,12 +1,6 @@
-#
-# simplified compose FOR LOCAL DEVELOPMENT.
-#
-
-version: '3'
-
 services:
   db:
-    image: postgres:15-alpine
+    image: ${DB_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
@@ -14,12 +8,15 @@ services:
       - POSTGRES_USER=${EPUBE_DB_USER}
       - POSTGRES_PASSWORD=${EPUBE_DB_PASS}
       - POSTGRES_DB=${EPUBE_DB_NAME}
-    ports:
-      - 127.0.0.1:15432:5432
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EPUBE_DB_USER} -d ${EPUBE_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   dict:
-    environment:
-      SKIP_RSYNC_ON_STARTUP: true
     build:
       dockerfile: .docker/dict/Dockerfile
       context: .
@@ -28,8 +25,6 @@ services:
       - .env
 
   app:
-    environment:
-      SKIP_RSYNC_ON_STARTUP: true
     build:
       dockerfile: .docker/app/Dockerfile
       context: .
@@ -37,7 +32,6 @@ services:
     env_file:
       - .env
     volumes:
-      - .:/var/www/html/books
       - ${BOOKS_DIR}:/books:ro
     depends_on:
       - db
@@ -51,7 +45,8 @@ services:
       - .env
     ports:
       - ${HTTP_PORT}:8080
-    volumes:
-      - .:/var/www/html/books:ro
     depends_on:
       - app
+
+volumes:
+  db:

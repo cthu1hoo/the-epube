@@ -45,6 +45,24 @@ Development and production deployment via docker-compose:
 The default setup includes PostgreSQL, the application, and an Nginx frontend.
 See `.env-dist` for configuration options.
 
+Development
+-----------
+
+```yaml
+services:
+  db:
+    ports:
+      - 127.0.0.1:15432:5432/tcp
+
+  app:
+    volumes: !override
+      - .:/var/www/html/books
+
+  web-nginx:
+    volumes: !override
+      - .:/var/www/html/books:ro
+```
+
 License
 -------
 
