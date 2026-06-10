@@ -10,7 +10,8 @@ COPY .docker/app/index.php /var/www/html
 USER 0
 
 # Ensure r/o
-RUN chown -R root:root /var/www/html
+RUN chown -R root:root /var/www/html && \
+	chmod -R u=rwX,go=rX /var/www/html
 
 USER 101
 
