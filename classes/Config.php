@@ -50,9 +50,6 @@ class Config {
     /** @var array<string, array<bool|int|string>> */
     private array $params = [];
 
-    /** @var array<string, mixed> */
-    private array $version = [];
-
     private Db_Migrations $migrations;
 
     public static function get_instance() : Config {
