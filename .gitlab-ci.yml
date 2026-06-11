@@ -163,3 +163,16 @@ update-ru-prod:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
   stage: publish
+
+deploy-codeberg:
+  image: ${INFRA_IMAGE}
+  stage: publish
+  script:
+    - git config --global safe.directory "*"
+    - git config --global http.proxy "${INFRA_HTTPS_PROXY}"
+    - git config --global https.proxy "${INFRA_HTTPS_PROXY}"
+    - git remote add codeberg "https://x-access-token:${CODEBERG_PUSH_TOKEN}@codeberg.org/cthulhoo/tt-rss.git"
+    - git push codeberg "HEAD:${CI_COMMIT_BRANCH}"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CODEBERG_PUSH_TOKEN != null
+    - if: $CI_COMMIT_BRANCH == "dev" && $CODEBERG_PUSH_TOKEN != null
