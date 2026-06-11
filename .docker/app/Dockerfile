@@ -1,9 +1,12 @@
 ARG PROXY_REGISTRY
-FROM ${PROXY_REGISTRY}alpine:3.20
+FROM ${PROXY_REGISTRY}alpine:3.23
 EXPOSE 9000/tcp
 
 ENV SCRIPT_ROOT=/opt/epube
 ENV DST_DIR=/var/www/html/books
+
+# Used to centralize the PHP version suffix for packages and paths
+ENV PHP_SUFFIX=84
 
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
@@ -17,23 +20,26 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
 	adduser -D -h /var/www/html -G app -u $OWNER_UID app && \
-	apk add --no-cache php83 php83-fpm \
-	php83-pdo php83-gd php83-mbstring php83-pecl-apcu \
-	php83-pgsql php83-pdo_pgsql postgresql-client \
-	php83-intl php83-xml php83-session php83-opcache \
-	php83-dom php83-fileinfo php83-json \
-	php83-sqlite3 php83-pdo_sqlite sqlite \
-	php83-zip php83-curl php83-openssl git \
-	php83-pecl-xdebug && \
-	sed -i -e 's/post_max_size = 8M/post_max_size = 64M/' /etc/php83/php.ini && \
+	apk add --no-cache postgresql-client git sqlite php${PHP_SUFFIX} \
+	$(for p in fpm pdo gd mbstring pecl-apcu \
+		pgsql pdo_pgsql \
+		intl xml session opcache \
+		dom fileinfo json \
+		sqlite3 pdo_sqlite \
+		zip curl openssl \
+		pecl-xdebug; do \
+			php_pkgs="$php_pkgs php${PHP_SUFFIX}-$p"; \
+		done; \
+	echo $php_pkgs) && \
+	sed -i -e 's/post_max_size = 8M/post_max_size = 64M/' /etc/php${PHP_SUFFIX}/php.ini && \
 	sed -i -e 's/^listen = 127.0.0.1:9000/listen = 9000/' \
 		-e 's/;\(clear_env\) = .*/\1 = no/i' \
 		-e 's/^\(user\|group\) = .*/\1 = app/i' \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
-			/etc/php83/php-fpm.d/www.conf && \
+			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
 	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
-	chown -R app:app /etc/php83 /root /var/log/php83 && \
+	chown -R app:app /etc/php${PHP_SUFFIX} /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	chmod -R u=rwX,go=rX /var/www/html
 

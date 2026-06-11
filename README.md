@@ -55,6 +55,7 @@ services:
   app:
     volumes: !override
       - .:/var/www/html/books
+      - ${BOOKS_DIR}:/books:ro
 
   web-nginx:
     volumes: !override
