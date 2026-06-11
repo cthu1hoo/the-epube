@@ -124,6 +124,8 @@ class AppClass extends AppCommon {
 
     version = BUILD_CACHE_VERSION;
 
+    cosmeticVersion = BUILD_VERSION;
+
     // cacheManifest = [];
 
     csrf_token = "";
@@ -185,6 +187,8 @@ class AppClass extends AppCommon {
             e.preventDefault();
             this.getAll();
         });
+
+        $(".cosmetic_version").attr('title', this.cosmeticVersion);
 
     }
 

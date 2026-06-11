@@ -30,6 +30,8 @@ class ReaderClass extends AppCommon {
 
     version = BUILD_CACHE_VERSION;
 
+    cosmeticVersion = BUILD_VERSION;
+
     /**
      * @type {ePub.Book}
      */
@@ -696,7 +698,7 @@ class ReaderClass extends AppCommon {
                 });
             }
 
-            $(".last-mod-timestamp").html(`${this.version}
+            $(".last-mod-timestamp").html(`${this.cosmeticVersion} &mdash; ${this.version}
                 (${this.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
                 `);
 

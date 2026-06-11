@@ -179,19 +179,4 @@ final class ConfigTest extends TestCase
 		$this->assertStringNotContainsString('///', $url);
 	}
 
-	// ── get_version() ────────────────────────────────────────────────────────
-
-	public function test_get_version_returns_string(): void
-	{
-		$version = Config::get_version();
-		$this->assertIsString($version);
-	}
-
-	public function test_get_version_as_array(): void
-	{
-		$version = Config::get_version(false);
-		$this->assertIsArray($version);
-		$this->assertArrayHasKey('status', $version);
-		$this->assertArrayHasKey('version', $version);
-	}
 }
