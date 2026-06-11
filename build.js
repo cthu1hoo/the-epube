@@ -6,6 +6,21 @@ import { writeFile } from 'fs/promises';
 import less from 'less';
 import chokidar from 'chokidar';
 import path from 'path';
+import { execSync } from 'child_process';
+
+function getBuildVersion() {
+  try {
+    const output = execSync('git --no-pager log --pretty=%ct-%h -n1 HEAD', { encoding: 'utf8' }).trim();
+    const [ts, shortHash] = output.split('-');
+    const commitTs = parseInt(ts, 10);
+    const date = new Date(commitTs * 1000);
+    const yy = date.getUTCFullYear().toString().slice(-2);
+    const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+    return `v${yy}.${mm}-${shortHash}`;
+  } catch {
+    return 'v00.00-unknown';
+  }
+}
 
 const LIB_FILES = [
   'lib/bootstrap/v3/js/jquery.js',
@@ -65,6 +80,9 @@ async function buildApp() {
 	const content = JS_FILES.map(f => readFileSync(f, 'utf8')).join('\n');
 
 	const CACHE_VERSION = `v${Date.now()}`;
+	const BUILD_VERSION = getBuildVersion();
+
+	console.log(`build version: ${BUILD_VERSION}`);
 
 	await esbuild.build({
 		stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
@@ -73,6 +91,7 @@ async function buildApp() {
 		outfile: 'dist/app.min.js',
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+			'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
 		}
 	});
 
@@ -102,6 +121,7 @@ async function buildApp() {
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
 			'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
+			'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
 		}
 	});
 

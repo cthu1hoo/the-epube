@@ -16,3 +16,5 @@ declare var localforage: LocalForage;
 
 declare const BUILD_CACHE_VERSION: string;
 declare const BUILD_MANIFEST_ASSETS: [];
+
+declare const BUILD_VERSION: string;

@@ -12,6 +12,7 @@ module.exports = {
 	},
 	"globals": {
 		"BUILD_CACHE_VERSION": "readonly",
+        "BUILD_VERSION": "readonly",
 		"BUILD_MANIFEST_ASSETS": "readonly",
 	},
 	"rules": {

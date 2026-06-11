@@ -71,7 +71,7 @@
 <div class="navbar navbar-default navbar-static-top">
 <div class="container">
 	<div class="navbar-header">
-		<span class="navbar-brand"><a title="v<?= Config::get_version(true) ?>" href="?">The Epube</a></span>
+		<span class="navbar-brand"><a href="?" class="cosmetic_version">The Epube</a></span>
 
 		<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#nav-collapse" aria-expanded="false">
 			<span class="sr-only">Toggle navigation</span>
@@ -107,9 +107,6 @@
 		</form>
 
 		<ul class="nav navbar-nav navbar-right">
-			<!-- <li><a href="#" title="Refresh script cache" class="refresh_cache_link">
-				<span class="glyphicon glyphicon-refresh"></span> <span class='hidden-sm hidden-md hidden-lg'>Refresh script cache</span></a></li>
-			</li> -->
 			<?php if ($mode !== "favorites") { ?>
 				<li><a href="#" class="logout_link" title="Log out">
 					<span class="glyphicon glyphicon-log-out"></span> <span class='hidden-sm hidden-md hidden-lg'>Log out</span>
@@ -167,6 +164,7 @@
 	<li class="pager-info"><span>Loading, please wait...</span></li>
 	<li class="next"><a href="#">&rarr; Next</a></li>
 </ul>
+
 </div>
 </body>
 </html>

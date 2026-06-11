@@ -1,6 +1,6 @@
 services:
   db:
-    image: ${DB_IMAGE}
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
