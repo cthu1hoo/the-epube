@@ -20,7 +20,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: https://codeberg.org
+      uses: codeberg.org/actions/checkout@v4
 
     - name: Setup Node.js and Cache
       uses: https://github.com
