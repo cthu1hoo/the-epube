@@ -15,7 +15,7 @@ on:
       - 'src/**/*.js'
 
 jobs:
-  eslint:
+  js-lint:
     runs-on: codeberg-tiny
 
     container:
@@ -33,9 +33,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-node-
 
-      - name: Install and Run ESLint
+      - name: Install and run eslint and tsc
         run: |
           npm config set cache ~/.npm --global
           sed -i 's|https://nexus.fakecake.org/repository/npm/|https://registry.npmjs.org/|g' package-lock.json
           npm ci --prefer-offline
           npx eslint ${ESLINT_PATHS}
+          npx tsc
