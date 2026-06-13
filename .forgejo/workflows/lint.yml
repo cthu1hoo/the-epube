@@ -18,17 +18,22 @@ jobs:
   eslint:
     runs-on: codeberg-tiny
 
+    container:
+      image: node:20-bookworm-slim
+
     steps:
-    - name: Checkout code
-      uses: codeberg.org/actions/checkout@v4
+      - name: Checkout repository
+        uses: https://forgejo.org
 
-    - name: Setup Node.js and Cache
-      uses: https://github.com
-      with:
-        node-version: '20'
-        cache: 'npm'
+      - name: Cache npm dependencies
+        uses: https://forgejo.org
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
-    - name: Install and Run ESLint
-      run: |
-        npm ci
-        npx eslint ${ESLINT_PATHS}
+      - name: Install and Run ESLint
+        run: |
+          npm ci
+          npx eslint ${ESLINT_PATHS}
