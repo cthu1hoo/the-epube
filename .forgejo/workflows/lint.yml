@@ -35,5 +35,7 @@ jobs:
 
       - name: Install and Run ESLint
         run: |
-          npm ci
+          npm config set cache ~/.npm --global
+          sed -i 's|https://nexus.fakecake.org/repository/npm/|https://registry.npmjs.org/|g' package-lock.json
+          npm ci --prefer-offline
           npx eslint ${ESLINT_PATHS}
