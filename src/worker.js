@@ -105,7 +105,7 @@ sw.addEventListener('fetch', (event) => {
     }
 
     // index & read UI: online first; if offline, map index pages to offline.html & map all read.html?* to offline read.html
-    if (url.pathname == "/" || url.pathname.match("index.php|offline.html|read.html")) {
+    if (url.pathname == "/" || url.pathname.match("index.html|offline.html|read.html")) {
         event.respondWith(
             // @ts-ignore-next-line
             (async () => {
