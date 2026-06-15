@@ -8,6 +8,7 @@ variables:
 stages:
   - lint
   - build
+  - image
   - push
   - publish
 
@@ -50,6 +51,12 @@ tsc:
 
 phpstan:
   extends: .phpstan
+
+build:
+  stage: build
+  script:
+    - npm ci
+    - npm run build
 
 the-epube-dict:build:
   extends: .build-docker-kaniko-no-push
