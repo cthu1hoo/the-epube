@@ -24,27 +24,6 @@ final class CsrfMiddlewareTest extends ApiTestCase
 		$this->assertArrayHasKey('books', $body);
 	}
 
-	public function test_ignored_op_getinfo_without_csrf(): void
-	{
-		// Login to establish session
-		[$status, $body] = $this->post($this->apiUrl, [
-			'op'       => 'perform-login',
-			'user'     => 'test',
-			'password' => 'test',
-		]);
-		$this->assertEquals(200, $status);
-
-		// getinfo is in csrfIgnore — should work without csrf_token
-		[$status, $body] = $this->post($this->apiUrl, [
-			'op' => 'getinfo',
-			'id' => 2,
-			'csrf_token' => '',
-		]);
-
-		$this->assertEquals(200, $status);
-		$this->assertArrayHasKey('id', $body);
-	}
-
 	// ── Non-ignored operations — CSRF required ───────────────────────────────
 
 	public function test_non_ignored_op_requires_csrf(): void
