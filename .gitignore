@@ -1,3 +1,5 @@
+/dist
+/worker.js
 /.env
 /docker-compose.override.yml
 /.app_is_ready

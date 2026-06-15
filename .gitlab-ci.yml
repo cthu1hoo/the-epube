@@ -57,6 +57,11 @@ phpstan:
 
 build:
   extends: .build
+  artifacts:
+    when: always
+    paths:
+      - dist/
+      - worker.js
 
 the-epube-dict:build:
   extends: .build-docker-kaniko-no-push
