@@ -53,7 +53,7 @@
 							dataType: "json",
 							success: (response) => {
 								if (response.result === "ok") {
-									window.location.href = "index.php";
+									window.location.href = "index.html";
 								} else {
 									$("#login_notice").text(response.error || "Login failed.").show();
 								}

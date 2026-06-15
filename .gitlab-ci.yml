@@ -8,6 +8,7 @@ variables:
 stages:
   - lint
   - build
+  - image
   - push
   - publish
 
@@ -24,6 +25,9 @@ include:
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-update-helm-imagetag.yml
+  - project: 'ci/ci-templates'
+    ref: master
+    file: .ci-build-npm.yml
 
 phpunit:
   extends: .phpunit
@@ -50,6 +54,14 @@ tsc:
 
 phpstan:
   extends: .phpstan
+
+build:
+  extends: .build
+  artifacts:
+    when: always
+    paths:
+      - dist/
+      - worker.js
 
 the-epube-dict:build:
   extends: .build-docker-kaniko-no-push

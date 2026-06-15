@@ -29,9 +29,10 @@ Installation
 ------------
 
 1. Clone this repository.
-2. Copy `.env-dist` to `.env` and configure paths and credentials.
-3. Ensure the `db/` directory is writable (for SQLite) or set `EPUBE_DB_TYPE=pgsql` for PostgreSQL.
-4. Point your web server at the repository root.
+2. Run `npm install & npm run build`.
+3. Copy `.env-dist` to `.env` and configure paths and credentials.
+4. Ensure the `db/` directory is writable (for SQLite) or set `EPUBE_DB_TYPE=pgsql` for PostgreSQL.
+5. Point your web server at the repository root.
 
 Docker
 ------

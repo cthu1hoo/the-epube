@@ -144,7 +144,7 @@ class LoginHandler implements RequestHandlerInterface
             }
 
             return (new Response())
-                ->withHeader("Location", Config::get_self_url() . "/index.php")
+                ->withHeader("Location", Config::get_self_url() . "/index.html")
                 ->withBody(json_encode($result));
         }
 
