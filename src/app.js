@@ -673,6 +673,12 @@ class AppClass extends AppCommon {
             this.toggleFavorite(evt.currentTarget);
         });
 
+        // specific to offline index
+        cell.find('.remove_offline_data').on('click', (evt) => {
+            evt.preventDefault();
+            this.removeFromList(evt.currentTarget);
+        });
+
         return cell;
     }
 
