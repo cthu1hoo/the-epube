@@ -13,9 +13,9 @@ class CsrfMiddleware implements MiddlewareInterface
             return $next($request);
         }
 
-        $op = $request->getAttribute('op');
+        $op = $request->getString('op');
 
-        $csrfToken = $request->getAttribute('csrf_token', '');
+        $csrfToken = $request->getString('csrf_token', '');
 
         if (!in_array($op, $this->csrfIgnore) && !validate_csrf($csrfToken)) {
             $response = (new Response())

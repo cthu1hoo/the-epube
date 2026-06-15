@@ -68,16 +68,16 @@ class LastreadHandler implements RequestHandlerInterface, AuthRequired
 
     public function handle(Request $request): Response
     {
-        $subOp = $request->getAttribute('op', '');
-        $bookid = (int) $request->getAttribute('id');
+        $subOp = $request->getString('op', '');
+        $bookid = $request->getInt('id');
 
         return match ($subOp) {
             'getlastread'    => $this->handleGet($bookid),
             'storelastread'  => $this->handleStore(
                 $bookid,
-                (int) $request->getAttribute('page'),
-                (string) $request->getAttribute('cfi', ''),
-                (int) $request->getAttribute('timestamp'),
+                $request->getInt('page'),
+                $request->getString('cfi', ''),
+                $request->getInt('timestamp'),
             ),
             default          => (new Response())->withStatus(404)->withBody(json_encode(["error" => "Not found."])),
         };

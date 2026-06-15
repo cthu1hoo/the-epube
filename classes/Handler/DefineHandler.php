@@ -32,7 +32,7 @@ class DefineHandler implements RequestHandlerInterface, AuthRequired
             return (new Response())->withBody(json_encode(["result" => ["Dictionary lookups are disabled."]]));
         }
 
-        $word = strip_tags(str_replace("­", "", $request->getAttribute('word')));
+        $word = strip_tags(str_replace("­", "", $request->getString('word')));
         $origWord = $word;
         $result = [];
 

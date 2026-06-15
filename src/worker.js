@@ -80,8 +80,8 @@ sw.addEventListener('fetch', (event) => {
     // /assets/ belong to android app
     if (url.pathname.startsWith('/assets/')) return;
 
-    // request specific API endpoints from the network if possible and cache them locally
-    if (url.pathname.match('backend.php\\?op=(cover|getinfo)')) {
+    // request API endpoints from the network if possible and cache them locally
+    if (url.pathname.match('backend.php')) {
         event.respondWith(
             // @ts-ignore-next-line
             (async () => {

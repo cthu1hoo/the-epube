@@ -13,7 +13,7 @@ class CoverHandler implements RequestHandlerInterface, AuthRequired
 {
     public function handle(Request $request): Response
     {
-        $id = (int) $request->getAttribute('id');
+        $id = $request->getInt('id');
         $db = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
         $sth = $db->prepare("SELECT has_cover, path FROM books WHERE id = ?");
         $sth->execute([$id]);

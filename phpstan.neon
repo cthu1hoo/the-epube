@@ -9,6 +9,8 @@ parameters:
       # set_include_path detection issue
       - message: '#"(autoload|common)\.php"#'
         identifier: requireOnce.fileNotFound
+      # allow passing a 'strlen' string, etc. as the array_filter callback
+      - "/Parameter #2 \\$callback of function array_filter expects .+ '.+' given/"
    excludePaths:
       - node_modules/*
       - vendor/**/*

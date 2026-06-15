@@ -107,7 +107,7 @@ class LoginHandler implements RequestHandlerInterface
 
     public function handle(Request $request): Response
     {
-        $op = $request->getAttribute('op', '');
+        $op = $request->getString('op', '');
 
         // Redirect to OIDC provider
         if ($op === "perform-oidc-login") {
@@ -150,8 +150,8 @@ class LoginHandler implements RequestHandlerInterface
 
         // Local username/password login
         if ($op === "perform-login") {
-            $username = trim(mb_strtolower($request->getAttribute('user', '')));
-            $password = $request->getAttribute('password', '');
+            $username = trim(mb_strtolower($request->getString('user', '')));
+            $password = $request->getString('password', '');
 
             if (!$username || !$password) {
                 return (new Response())

@@ -13,7 +13,7 @@ class DownloadHandler implements RequestHandlerInterface, AuthRequired
 {
     public function handle(Request $request): Response
     {
-        $bookid = (int) $request->getAttribute('id');
+        $bookid = $request->getInt('id');
         $caldb = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
         $sth = $caldb->prepare("SELECT path, name, format FROM data LEFT JOIN books ON (data.book = books.id) WHERE data.id = ?");
         $sth->execute([$bookid]);

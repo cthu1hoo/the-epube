@@ -14,15 +14,17 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
     public function handle(Request $request): Response
     {
         $owner = $_SESSION["owner"] ?? "";
-        $mode = $request->getAttribute('mode', '');
-        $query = $request->getAttribute('query', '');
-        $limit = (int) $request->getAttribute('limit', 60);
-        $offset = (int) $request->getAttribute('offset', 0);
+        $mode = $request->getString('mode', '');
+        $query = $request->getString('query', '');
+        $limit = $request->getInt('limit', 60);
+        $offset = $request->getInt('offset', 0);
 
         $ldb = \Db::pdo();
         $caldb = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
 
-        $ids_qpart = "1";
+        $ids = array_filter(
+            explode(",", $request->getString('ids', '')), 'intval');
+
 
         if ($mode == "favorites") {
             $fav_sth = $ldb->prepare("SELECT bookid FROM epube_favorites WHERE owner = ?");
@@ -38,14 +40,19 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
             }
 
             $ids_qpart = "books.id IN (" . implode(",", $fav_ids) . ")";
+        } else if (count($ids) > 0) {
+            $ids_qpart = "books.id IN (" . implode(",", $ids) . ")";
+        } else {
+            $ids_qpart = "1";
         }
 
         $order_by = $query ? "author_sort, series_name, series_index, title, books.id" : "books.id DESC";
 
-        $sth = $caldb->prepare("SELECT books.*, s.name AS series_name,
+        $sth = $caldb->prepare("SELECT books.*, s.name AS series_name, c.text AS comment,
             (SELECT id FROM data WHERE book = books.id AND format = 'EPUB' LIMIT 1) AS epub_id FROM books
             LEFT JOIN books_series_link AS bsl ON (bsl.book = books.id)
             LEFT JOIN series AS s ON (bsl.series = s.id)
+            LEFT JOIN comments AS c ON (c.book = books.id)
             WHERE
                 ((:query = '') OR
                     (
@@ -117,11 +124,13 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
                 "series_name" => $line["series_name"] ?? "",
                 "series_index" => $line["series_index"] ?? 0,
                 "cover_link" => $cover_link,
+                "has_cover" => $line["has_cover"] == 1,
                 "in_progress" => $in_progress,
                 "is_read" => $is_read,
                 "is_fav" => $is_fav,
                 "epub_id" => $line["epub_id"] ?? 0,
                 "download_formats" => $download_formats,
+                "comment" => \Sanitizer::sanitize($line["comment"] ?? "")
             ];
         }
 
