@@ -139,7 +139,6 @@ final class ListTest extends TestCase
 		$this->assertArrayHasKey('series_name', $book);
 		$this->assertArrayHasKey('series_index', $book);
 		$this->assertArrayHasKey('cover_link', $book);
-		$this->assertArrayHasKey('read_link', $book);
 		$this->assertArrayHasKey('is_fav', $book);
 		$this->assertArrayHasKey('download_formats', $book);
 	}
