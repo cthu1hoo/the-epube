@@ -614,7 +614,7 @@ class AppClass extends AppCommon {
      * @param {string[]} opts.menuItems - Array of <li> menu item HTML strings.
      * @param {String} [opts.seriesUrl] - Search by series override
      * @param {String} [opts.authorUrl] - Search by author override
-     * @returns {jQuery} The created cell element.
+     * @returns {JQuery<HTMLElement>} The created cell element.
      */
     renderBookCell(book, opts) {
         console.log('renderBookCell', book, opts);
