@@ -27,6 +27,15 @@ declare interface BookInfo {
     is_fav: boolean;
     epub_id: number;
     download_formats: DownloadFormat[];
+    comment: string;
+    has_cover: boolean;
+}
+
+declare interface BookList {
+    books: BookInfo[];
+    total: number;
+    offset: number;
+    limit: number;
 }
 
 declare var EpubeApp: EpubeApp;

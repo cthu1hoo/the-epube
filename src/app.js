@@ -232,7 +232,12 @@ class AppClass extends AppCommon {
 
         if (this.isOnline()) {
 
-            const data = await $.post("backend.php", {op: 'getinfo', id: bookId});
+            /** @type{BookList} */
+            const reply = await $.post("backend.php", {op: 'list', ids: bookId});
+
+            /** @type{BookInfo} */
+            const data = reply['books'][0];
+
             const comment = data.comment ? data.comment : 'No description available';
 
             $("#summary-modal .modal-title").text(data.title);
@@ -383,7 +388,10 @@ class AppClass extends AppCommon {
     get(bookId, callback) {
         console.log("offline cache: " + bookId);
 
-        $.post("backend.php", {op: "getinfo", id: bookId}, (data) => {
+        $.post("backend.php", {op: "list", ids: bookId}, (/** @type{BookList} */ reply) => {
+
+            /** @type{BookInfo} */
+            const data = reply['books'][0];
 
             if (data) {
                 const cacheId = 'epube-book.' + bookId;
