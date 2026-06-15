@@ -25,6 +25,9 @@ include:
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-update-helm-imagetag.yml
+  - project: 'ci/ci-templates'
+    ref: master
+    file: .ci-build-npm.yml
 
 phpunit:
   extends: .phpunit
@@ -53,11 +56,7 @@ phpstan:
   extends: .phpstan
 
 build:
-  stage: build
-  image: ${NODEJS_IMAGE}
-  script:
-    - npm ci
-    - npm run build
+  extends: .build
 
 the-epube-dict:build:
   extends: .build-docker-kaniko-no-push
