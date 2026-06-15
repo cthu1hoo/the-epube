@@ -71,13 +71,10 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
                 }
             }
 
-            $read_link = "";
             $in_progress = false;
             $is_read = false;
 
             if ($line["epub_id"]) {
-                $read_link = "read.html?" . http_build_query(["id" => $line["epub_id"], "rt" => $mode, "b" => $line["id"], "ts" => time()]);
-
                 $lastread_sth = $ldb->prepare("SELECT lastread, total_pages FROM epube_books, epube_pagination
                     WHERE epube_pagination.bookid = epube_books.bookid AND
                         epube_books.bookid = ? AND owner = ?");
@@ -90,14 +87,6 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
                     $is_read = $total_pages - $lastread < 5;
                     $in_progress = $lastread > 1;
                 }
-            }
-
-            $series_link = "";
-            $series_full = "";
-
-            if ($line["series_name"]) {
-                $series_link = "?" . http_build_query(["query" => $line["series_name"]]);
-                $series_full = $line["series_name"] . " [" . $line["series_index"] . "]";
             }
 
             $data_sth = $caldb->prepare("SELECT * FROM data WHERE book = ? LIMIT 3");
@@ -127,10 +116,7 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
                 "author_sort" => $line["author_sort"],
                 "series_name" => $line["series_name"] ?? "",
                 "series_index" => $line["series_index"] ?? 0,
-                "series_link" => $series_link,
-                "series_full" => $series_full,
                 "cover_link" => $cover_link,
-                "read_link" => $read_link,
                 "in_progress" => $in_progress,
                 "is_read" => $is_read,
                 "is_fav" => $is_fav,

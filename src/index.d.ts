@@ -10,6 +10,25 @@ declare interface EpubeApp {
     setOffline(offline: boolean): void;
 }
 
+declare interface DownloadFormat {
+    format: string;
+    id: number;
+}
+
+declare interface BookInfo {
+    id: number;
+    title: string;
+    author_sort: string;
+    series_name: string;
+    series_index: number;
+    cover_link: string;
+    in_progress: boolean;
+    is_read: boolean;
+    is_fav: boolean;
+    epub_id: number;
+    download_formats: DownloadFormat[];
+}
+
 declare var EpubeApp: EpubeApp;
 
 declare var localforage: LocalForage;
