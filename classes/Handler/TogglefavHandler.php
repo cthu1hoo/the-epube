@@ -12,7 +12,7 @@ class TogglefavHandler implements RequestHandlerInterface, AuthRequired
 {
     public function handle(Request $request): Response
     {
-        $bookid = (int) $request->getAttribute('id');
+        $bookid = $request->getInt('id');
         $owner = $_SESSION["owner"] ?? "";
 
         $fav = ORM::for_table('epube_favorites')

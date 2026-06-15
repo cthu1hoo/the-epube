@@ -14,16 +14,16 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
     public function handle(Request $request): Response
     {
         $owner = $_SESSION["owner"] ?? "";
-        $mode = $request->getAttribute('mode', '');
-        $query = $request->getAttribute('query', '');
-        $limit = (int) $request->getAttribute('limit', 60);
-        $offset = (int) $request->getAttribute('offset', 0);
+        $mode = $request->getString('mode', '');
+        $query = $request->getString('query', '');
+        $limit = $request->getInt('limit', 60);
+        $offset = $request->getInt('offset', 0);
 
         $ldb = \Db::pdo();
         $caldb = new PDO('sqlite:' . Config::get(Config::CALIBRE_DB));
 
         $ids = array_filter(
-            explode(",", $request->getAttribute('ids', '')), 'intval');
+            explode(",", $request->getString('ids', '')), 'intval');
 
 
         if ($mode == "favorites") {

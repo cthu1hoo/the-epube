@@ -67,12 +67,12 @@ class PaginationHandler implements RequestHandlerInterface, AuthRequired
 
     public function handle(Request $request): Response
     {
-        $subOp = $request->getAttribute('op', '');
-        $bookid = (int) $request->getAttribute('id');
+        $subOp = $request->getString('op', '');
+        $bookid = $request->getInt('id');
 
         return match ($subOp) {
             'getpagination'   => $this->handleGet($bookid),
-            'storepagination' => $this->handleStore($bookid, $request->getAttribute('payload')),
+            'storepagination' => $this->handleStore($bookid, $request->getString('payload')),
             'deletepagination' => $this->handleDelete($bookid),
             default           => (new Response())->withStatus(404)->withBody(json_encode(["error" => "Not found."])),
         };
