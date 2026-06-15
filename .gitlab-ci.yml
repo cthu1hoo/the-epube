@@ -54,6 +54,7 @@ phpstan:
 
 build:
   stage: build
+  image: ${NODEJS_IMAGE}
   script:
     - npm ci
     - npm run build
