@@ -523,11 +523,11 @@ class AppClass extends AppCommon {
             limit: String(60),
         });
 
-        $.get("backend.php?" + params.toString()).done((data) => {
+        $.get("backend.php?" + params.toString()).done((/** @type{BookList} */ data) => {
             const books = $("#books_container");
             books.html("");
 
-            if (data.books && data.books.length > 0) {
+            if (data) {
                 data.books.forEach((book) => {
                     const download_html = book.download_formats
                         .map((fmt) => {
