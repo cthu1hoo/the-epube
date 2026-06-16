@@ -30,7 +30,9 @@ export interface PackagingMetadataObject {
 export interface PackagingSpineItem {
   idref: string,
   properties: Array<string>,
-  index: number
+  index: number,
+  href: string,
+  url: string,
 }
 
 export interface PackagingManifestItem {
