@@ -496,6 +496,7 @@ class AppClass extends AppCommon {
             return;
         }
 
+        /** @type{BookList} */
         const data = resp.data;
         const books = $("#books_container");
         books.html("");
