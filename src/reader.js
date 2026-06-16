@@ -2,8 +2,6 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, ePub, Cookie, AppCommon, $, setupCsrfPrefilter */
-
 const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_FONT_FAMILY = "Arial";
 const DEFAULT_LINE_HEIGHT = 140;
@@ -116,8 +114,7 @@ class ReaderClass extends AppCommon {
 
         this.csrf_token = Cookie.get('epube_csrf_token');
 
-        /** global setupCsrfPrefilter */
-        setupCsrfPrefilter(this.csrf_token);
+        Http.setCsrfToken(this.csrf_token);
 
         $(document).on("keyup", (e) => {
             this.hotkeyHandler(e);
@@ -177,7 +174,7 @@ class ReaderClass extends AppCommon {
     /**
      * @param {boolean} offline
      */
-    onOfflineModeChanged(offline) {
+    async onOfflineModeChanged(offline) {
         console.log('onOfflineModeChanged', offline);
 
         if (!offline && this.book) {
@@ -186,15 +183,15 @@ class ReaderClass extends AppCommon {
             const currentCfi = this.book.rendition.currentLocation().start.cfi;
             const currentPage = Math.round(this.book.locations.percentageFromCfi(currentCfi) * 100); // TODO wtf
 
-            $.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPage,
-                cfi: currentCfi, timestamp: new Date().getTime() }, function() {
-                    //
-                })
-                .fail(function(e) {
-                    if (e && e.status == 401) {
-                        window.location.href = "index.html";
-                    }
-                });
+            try {
+                await Http.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: String(currentPage),
+                    cfi: currentCfi, timestamp: String(new Date().getTime()) });
+            } catch (e) {
+                const err = /** @type {HttpError} */(e);
+                if (err.status == 401) {
+                    window.location.href = "index.html";
+                }
+            }
         }
     }
 
@@ -222,17 +219,17 @@ class ReaderClass extends AppCommon {
             console.log('requesting bookinfo for book', bookId)
 
             try {
-                /** @type{BookList} */
-                const resp = await $.post("backend.php", {op: "list", ids: bookId });
+                /** @type{HttpResponse} */
+                const resp = await Http.post("backend.php", {op: "list", ids: bookId });
 
                 /** @type{BookInfo} */
-                const info = resp['books'][0];
+                const info = resp.data['books'][0];
 
                 if (info.has_cover) {
-                    const cover = await fetch("backend.php?op=cover&id=" + bookId);
+                    /** @type {HttpBlobResponse} */
+                    const cover = await Http.blob("backend.php", {op: "cover", id: bookId});
 
-                    if (cover.ok)
-                        await localforage.setItem(this.cacheId('cover'), cover.blob());
+                    await localforage.setItem(this.cacheId('cover'), cover.blob);
                 }
 
                 await localforage.setItem(this.cacheId(), info);
@@ -241,7 +238,7 @@ class ReaderClass extends AppCommon {
 
             } catch (e) {
                 // @type {NetworkError}
-                const err = /** @type {*} */(e);
+                const err = /** @type {HttpError} */(e);
 
                 console.error(err);
 
@@ -259,18 +256,14 @@ class ReaderClass extends AppCommon {
 
             $(".loading-message").html("Downloading book…");
 
-            const book_resp = await fetch("backend.php?op=download&id=" + this.urlParam("id"));
+            /** @type {HttpBlobResponse} */
+            const book_resp = await Http.blob("backend.php", {op: "download", id: this.urlParam("id")});
 
-            if (book_resp.ok) {
-                book_data = await book_resp.blob();
+            if (book_resp.blob) {
+                book_data = book_resp.blob;
 
-                if (book_data) {
-                    await localforage.setItem(this.cacheId('book'), book_data);
-                    console.log('saved local data for book');
-                } else {
-                    $(".loading-message").html("Unable to get book blob data.");
-                    return;
-                }
+                await localforage.setItem(this.cacheId('book'), book_data);
+                console.log('saved local data for book');
 
             } else {
                 $(".loading-message").html(`Unable to download book: ${book_resp.status}`);
@@ -406,14 +399,14 @@ class ReaderClass extends AppCommon {
 
             $(".loading-message").html("Downloading locations…");
 
-            const resp = await fetch("backend.php?op=getpagination&id=" + this.urlParam("id"));
-
-            if (resp.ok) {
+            try {
+                /** @type {HttpTextResponse} */
+                const resp = await Http.text("backend.php", {op: "getpagination", id: this.urlParam("id")});
                 console.log("got locations from server");
 
                 // if this doesn't load, we'll generate locations and save them
                 try {
-                    locations = await resp.json();
+                    locations = JSON.parse(resp.text);
                 } catch (e) {
                     console.warn(e);
                 }
@@ -431,6 +424,8 @@ class ReaderClass extends AppCommon {
                         console.warn(e);
                     }
                 }
+            } catch (e) {
+                console.warn('failed to fetch locations', e);
             }
         }
 
@@ -450,8 +445,12 @@ class ReaderClass extends AppCommon {
             }
         });
 
-        $.post("backend.php", { op: "storepagination", id: this.urlParam("id"),
-            payload: JSON.stringify(locations), total: 100});
+        try {
+            await Http.post("backend.php", { op: "storepagination", id: this.urlParam("id"),
+                payload: JSON.stringify(locations), total: "100"});
+        } catch (e) {
+            console.warn('failed to store pagination', e);
+        }
 
         await localforage.setItem(this.cacheId("locations"), locations);
     }
@@ -642,12 +641,17 @@ class ReaderClass extends AppCommon {
                     this.resetLocations();
                 });
 
-            if (navigator.onLine)
-                $.post("backend.php", { op: "getlastread", id: this.urlParam("id") }, (data) => {
+            if (navigator.onLine) {
+                try {
+                    /** @type {HttpResponse} */
+                    const lrResp = await Http.get("backend.php", { op: "getlastread", id: this.urlParam("id") });
                     $(".lastread_input")
-                        .val(data.page + '%')
-                        .attr('title', `[remote] ${data.cfi}`);
-                });
+                        .val(lrResp.data.page + '%')
+                        .attr('title', `[remote] ${lrResp.data.cfi}`);
+                } catch (e) {
+                    console.warn('failed to get remote lastread', e);
+                }
+            }
 
             $(".font_family")
                 .off("change")
@@ -1289,8 +1293,9 @@ class ReaderClass extends AppCommon {
             const lastread_timestamp = new Date().getTime();
 
             if (this.isOnline()) {
-                const data = await $.post("backend.php", { op: "storelastread", page: total, cfi: lastCfi, id: this.urlParam("id"), timestamp: lastread_timestamp });
-                $(".lastread_input").val(data.page + '%');
+                /** @type {HttpResponse} */
+                const data = await Http.post("backend.php", { op: "storelastread", page: String(total), cfi: lastCfi, id: this.urlParam("id"), timestamp: String(lastread_timestamp) });
+                $(".lastread_input").val(data.data.page + '%');
             }
 
             await localforage.setItem(this.cacheId("lastread"),
@@ -1312,13 +1317,13 @@ class ReaderClass extends AppCommon {
             {cfi: currentCfi, page: currentPage, total: totalPages, timestamp: lastread_timestamp});
 
         if (this.isOnline()) {
-            $.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPage,
-                cfi: currentCfi, timestamp: lastread_timestamp }, () => {
-                window.location.href = this.urlParam("rt") ? "index.html?mode=" + this.urlParam("rt") : "index.html";
-            })
-                .fail(() => {
-                    window.location.href = "index.html";
-                });
+            try {
+                await Http.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: String(currentPage),
+                    cfi: currentCfi, timestamp: String(lastread_timestamp) });
+            } catch (e) {
+                console.warn('storelastread failed', e);
+            }
+            window.location.href = this.urlParam("rt") ? "index.html?mode=" + this.urlParam("rt") : "index.html";
         } else {
             window.location.href = "index.html";
         }
@@ -1355,18 +1360,19 @@ class ReaderClass extends AppCommon {
         $("#dict-modal").modal('show');
 
         try {
-            const data = await $.post("backend.php", {op: 'define', word: word});
+            /** @type {HttpResponse} */
+            const data = await Http.post("backend.php", {op: 'define', word: word});
 
-            if (data) {
+            if (data.data) {
 
-                $(".dict_result").html(data.result.join("<br/>"));
+                $(".dict_result").html(data.data.result.join("<br/>"));
                 $(".dict_query").val(word);
 
                 if (callback) callback();
             }
         } catch (e) {
             // @type {NetworkError}
-            const err = /** @type {*} */(e);
+            const err = /** @type {HttpError} */(e);
 
             console.error(err);
 
@@ -1509,8 +1515,10 @@ class ReaderClass extends AppCommon {
                 console.log("updating remote lastread", currentCfi);
                 this.last_stored_cfi = currentCfi;
 
-                $.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: currentPct,
-                    cfi: currentCfi, timestamp: lastread_timestamp });
+                Http.post("backend.php", { op: "storelastread", id: this.urlParam("id"), page: String(currentPct),
+                    cfi: currentCfi, timestamp: String(lastread_timestamp) }).catch((e) => {
+                    console.warn('storelastread failed', e);
+                });
             }
         }
     }
@@ -1523,7 +1531,7 @@ class ReaderClass extends AppCommon {
             const lastread_timestamp = new Date().getTime();
 
             if (this.isOnline())
-                await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: this.urlParam("id"), timestamp: lastread_timestamp });
+                await Http.post("backend.php", { op: "storelastread", page: String(PAGE_RESET_PROGRESS), cfi: "", id: this.urlParam("id"), timestamp: String(lastread_timestamp) });
 
             await localforage.setItem(this.cacheId("lastread"),
                 {cfi: "", page: 0, total: total, timestamp: lastread_timestamp});
@@ -1541,10 +1549,10 @@ class ReaderClass extends AppCommon {
             await localforage.removeItem(this.cacheId("lastread"));
             await localforage.removeItem(this.cacheId("locations"));
 
-            await $.post("backend.php", { op: "storelastread", page: PAGE_RESET_PROGRESS, cfi: "", id: this.urlParam("id"), timestamp: new Date().getTime() })
+            await Http.post("backend.php", { op: "storelastread", page: String(PAGE_RESET_PROGRESS), cfi: "", id: this.urlParam("id"), timestamp: String(new Date().getTime()) })
 
             // this might return 404 and its okay
-            await $.post("backend.php",
+            await Http.post("backend.php",
                 { op: "deletepagination", id: this.urlParam("id") }).catch((e) => console.log(e))
 
             window.location.reload();
@@ -1571,18 +1579,19 @@ class ReaderClass extends AppCommon {
 
         if (this.isOnline()) {
             try {
-                const lr_remote = await $.post("backend.php", { op: "getlastread", id: this.urlParam("id") });
+                /** @type {HttpResponse} */
+                const lr_remote = await Http.get("backend.php", { op: "getlastread", id: this.urlParam("id") });
 
-                console.log('got remote lastread', lr_remote);
+                console.log('got remote lastread', lr_remote.data);
 
-                if (lr_remote) {
-                    if (lr_remote.cfi && lr_local.cfi != lr_remote.cfi && (lr_remote.page >= (lr_local.page || 0))) {
-                        console.log(`using remote lastread cfi ${lr_remote.cfi}: cfi is different and remote pct ${lr_remote.page}% is further than local pct ${lr_local.page}%`);
+                if (lr_remote.data) {
+                    if (lr_remote.data.cfi && lr_local.cfi != lr_remote.data.cfi && (lr_remote.data.page >= (lr_local.page || 0))) {
+                        console.log(`using remote lastread cfi ${lr_remote.data.cfi}: cfi is different and remote pct ${lr_remote.data.page}% is further than local pct ${lr_local.page}%`);
 
                         await localforage.setItem(this.cacheId("lastread"),
-                            {cfi: lr_remote.cfi, page: lr_remote.page, total: lr_remote.total, timestamp: lr_remote.timestamp});
+                            {cfi: lr_remote.data.cfi, page: lr_remote.data.page, total: lr_remote.data.total, timestamp: lr_remote.data.timestamp});
 
-                        location_found = await this.moveToCfiVerify(rendition, lr_remote.cfi);
+                        location_found = await this.moveToCfiVerify(rendition, lr_remote.data.cfi);
                     }
                 }
             } catch (e) {

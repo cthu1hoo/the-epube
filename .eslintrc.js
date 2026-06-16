@@ -12,8 +12,16 @@ module.exports = {
 	},
 	"globals": {
 		"BUILD_CACHE_VERSION": "readonly",
-        "BUILD_VERSION": "readonly",
+		"BUILD_VERSION": "readonly",
 		"BUILD_MANIFEST_ASSETS": "readonly",
+		"HttpError": "readonly",
+		"EpubeApp": "readonly",
+		"$": "readonly",
+		"localforage": "readonly",
+		"Http": "readonly",
+		"ePub": "readonly",
+		"Cookie": "readonly",
+		"AppCommon": "readonly",
 	},
 	"rules": {
 		"accessor-pairs": "error",
