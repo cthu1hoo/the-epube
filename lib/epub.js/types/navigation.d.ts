@@ -3,7 +3,8 @@ export interface NavItem {
   href: string,
   label: string,
   subitems?: Array<NavItem>,
-  parent?: string
+  parent?: string,
+  _nest?: number,
 }
 
 export interface LandmarkItem {

@@ -1,4 +1,4 @@
-import Packaging from "./packaging";
+import Packaging, { PackagingSpineItem } from "./packaging";
 import Section from "./section";
 import Hook from "./utils/hook";
 
@@ -23,6 +23,8 @@ export default class Spine {
   destroy(): void;
 
   spineItems: Section[];
+
+  items: PackagingSpineItem[];
 
   private append(section: Section): number;
 

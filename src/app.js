@@ -3,6 +3,12 @@
 'use strict';
 
 class Cookie {
+
+    /**
+     * @param {string} name
+     * @param {string | number | boolean} value
+     * @param {number} lifetime
+     */
     static set(name, value, lifetime) {
         const d = new Date();
         d.setTime(d.getTime() + lifetime * 1000);
@@ -10,6 +16,9 @@ class Cookie {
         document.cookie = name + "=" + encodeURIComponent(value) + "; " + expires;
     }
 
+    /**
+     * @param {string} name
+     */
     static get(name) {
         name = name + "=";
         const ca = document.cookie.split(';');
@@ -28,6 +37,9 @@ class Cookie {
 }
 
 class AppCommon {
+    /**
+     * @param {string} name
+     */
     urlParam(name){
         try {
             const results = new RegExp('[\?&]' + name + '=([^&#]*)').exec(window.location.href);
@@ -100,6 +112,7 @@ class AppCommon {
         }
     }
 
+    /** @param {boolean} is_night */
     applyNightMode(is_night) {
         console.log("night mode changed to", is_night);
 
@@ -112,20 +125,24 @@ class AppCommon {
 class AppClass extends AppCommon {
     _dl_progress_timeout;
 
+    /** @type{string} */
     index_mode = "";
 
+    /** @type{string} */
     index_query = "";
 
+    /** @type{number} */
     index_offset = 0;
 
     cached_urls = [];
 
+    /** @type{string} */
     version = BUILD_CACHE_VERSION;
 
+    /** @type{string} */
     cosmeticVersion = BUILD_VERSION;
 
-    // cacheManifest = [];
-
+    /** @type{string} */
     csrf_token = "";
 
     async init() {
@@ -232,8 +249,14 @@ class AppClass extends AppCommon {
         window.location.reload();
     }
 
+    /**
+     * @param {HTMLElement} elem
+     */
     async showSummary(elem) {
         const bookId = elem.getAttribute("data-book-id");
+
+        if (!bookId)
+            return;
 
         if (this.isOnline()) {
 
@@ -280,14 +303,24 @@ class AppClass extends AppCommon {
         });
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {boolean} is_fav
+     */
     updateFavoritePrompt(elem, is_fav) {
         $(elem)
             .text(is_fav ? "Remove from favorites" : "Add to favorites")
             .attr('data-is-fav', is_fav ? 1 : 0);
     }
 
+    /**
+     * @param {HTMLElement} elem
+     */
     async toggleFavorite(elem) {
         const bookId = elem.getAttribute("data-book-id");
+
+        if (!bookId)
+            return;
 
         if (elem.getAttribute("data-is-fav") == "0" || confirm("Remove favorite?")) {
 
@@ -316,8 +349,15 @@ class AppClass extends AppCommon {
         });
     }
 
+    /**
+     * @param {HTMLElement} elem
+     */
     async updateOfflinePrompt(elem) {
         const bookId = elem.getAttribute("data-book-id");
+
+        if (!bookId)
+            return;
+
         const cacheId = "epube-book." + bookId;
 
         const book = await localforage.getItem(cacheId);
@@ -364,6 +404,10 @@ class AppClass extends AppCommon {
         this.populateOfflineList();
     }
 
+     /**
+     * @param {string} bookId
+     * @param {Function} callback
+     */
     async get(bookId, callback) {
         console.log("offline cache: " + bookId);
 
@@ -442,6 +486,9 @@ class AppClass extends AppCommon {
         }
     }
 
+    /**
+     * @param {HTMLElement} elem
+     */
     removeFromList(elem) {
         const bookId = elem.getAttribute("data-book-id");
 
@@ -496,6 +543,7 @@ class AppClass extends AppCommon {
             return;
         }
 
+        /** @type{BookList} */
         const data = resp.data;
         const books = $("#books_container");
         books.html("");
@@ -536,6 +584,9 @@ class AppClass extends AppCommon {
         this.updateIndexPagination(data);
     }
 
+    /**
+     * @param {BookList} data
+     */
     updateIndexPagination(data) {
         const prevLi = $(".pager .previous");
         const nextLi = $(".pager .next");
