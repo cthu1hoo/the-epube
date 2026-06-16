@@ -7,7 +7,9 @@
 	define('STATIC_EXPIRES', 86400*14);
 	define('PAGE_RESET_PROGRESS', -1);
 
-	$op = $_REQUEST["op"] ?? "";
+    $request = new Request();
+
+	$op = $request->getString('op');
 
 	$router = new Router();
 	$router->addMiddleware(new CsrfMiddleware());

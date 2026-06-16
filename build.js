@@ -41,7 +41,7 @@ const LESS_FILES = [
 ]
 
 const JS_FILES = [
-	'src/csrf.js',
+	'src/http.js',
 	'src/app.js',
 	'src/reader.js'
 ];

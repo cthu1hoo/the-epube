@@ -2,8 +2,6 @@
 
 'use strict';
 
-/* global localforage, EpubeApp, $, setupCsrfPrefilter */
-
 class Cookie {
     static set(name, value, lifetime) {
         const d = new Date();
@@ -153,18 +151,22 @@ class AppClass extends AppCommon {
 
         // Auth check: call backend with a minimal request; 401 means unauthorized
         try {
-            const authParams = new URLSearchParams({op: "list", limit: "1"});
-            await $.get("backend.php?" + authParams.toString());
+            const checkParams = new URLSearchParams({op: "list", limit: "1"});
+            await Http.get("backend.php?" + checkParams.toString());
             // If we get here without error, we're authenticated
         } catch (e) {
+            const err = /** @type {HttpError} */(e);
             // 401 Unauthorized — redirect to login
-            window.location.href = "login.php";
-            return;
+            if (err.status === 401) {
+                window.location.href = "login.php";
+                return;
+            }
+            throw e;
         }
 
         this.csrf_token = Cookie.get('epube_csrf_token');
 
-        setupCsrfPrefilter(this.csrf_token);
+        Http.setCsrfToken(this.csrf_token);
 
         if (typeof EpubeApp != "undefined") {
             $(".navbar").hide();
@@ -221,10 +223,13 @@ class AppClass extends AppCommon {
 
     }
 
-    logout() {
-        $.post("backend.php", {op: "logout"}).then(() => {
-            window.location.reload();
-        });
+    async logout() {
+        try {
+            await Http.post("backend.php", {op: "logout"});
+        } catch (e) {
+            console.warn('logout request failed', e);
+        }
+        window.location.reload();
     }
 
     async showSummary(elem) {
@@ -232,11 +237,11 @@ class AppClass extends AppCommon {
 
         if (this.isOnline()) {
 
-            /** @type{BookList} */
-            const reply = await $.post("backend.php", {op: 'list', ids: bookId});
+            /** @type{HttpResponse} */
+            const reply = await Http.post("backend.php", {op: 'list', ids: bookId});
 
             /** @type{BookInfo} */
-            const data = reply['books'][0];
+            const data = reply.data['books'][0];
 
             const comment = data.comment ? data.comment : 'No description available';
 
@@ -281,53 +286,27 @@ class AppClass extends AppCommon {
             .attr('data-is-fav', is_fav ? 1 : 0);
     }
 
-    toggleFavorite(elem) {
+    async toggleFavorite(elem) {
         const bookId = elem.getAttribute("data-book-id");
 
         if (elem.getAttribute("data-is-fav") == "0" || confirm("Remove favorite?")) {
 
-            $.post("backend.php", {op: "togglefav", id: bookId}, (data) => {
-                if (data) {
-                    this.updateFavoritePrompt(elem, data.status == "1");
+            try {
+                const resp = await Http.post("backend.php", {op: "togglefav", id: bookId});
+                if (resp.data) {
+                    this.updateFavoritePrompt(elem, resp.data.status == "1");
 
-                    if (this.index_mode == "favorites" && data.status == 0) {
+                    if (this.index_mode == "favorites" && resp.data.status == 0) {
                         $("#cell-" + bookId).remove();
                     }
                 }
-            });
+            } catch (e) {
+                console.warn('toggleFavorite failed', e);
+            }
         }
 
         return false;
     }
-
-    /* async refreshCache(force) {
-        if ('serviceWorker' in navigator) {
-            const cachedVersion = await localforage.getItem("epube.cache-version");
-
-            console.log('cached version', cachedVersion, 'current version', this.version);
-
-            if (force || cachedVersion != this.version) {
-                console.log('cache needs update, reloading...');
-
-                // Show progress if SW is already controlling the page
-                if (navigator.serviceWorker.controller) {
-                    $(".dl-progress")
-                        .show()
-                        .addClass("alert-info")
-                        .html("Updating cache...");
-                }
-
-                await localforage.setItem("epube.cache-version", this.version);
-
-                // Reload — the SW will precache new assets on install
-                // and serve from cache on the next load
-                window.location.reload();
-            } else {
-                // Version matches — save it so we don't keep reloading
-                await localforage.setItem("epube.cache-version", this.version);
-            }
-        }
-    } */
 
     updateOfflinePrompts() {
         const elems = $(".offline_dropitem");
@@ -385,78 +364,60 @@ class AppClass extends AppCommon {
         this.populateOfflineList();
     }
 
-    get(bookId, callback) {
+    async get(bookId, callback) {
         console.log("offline cache: " + bookId);
 
-        $.post("backend.php", {op: "list", ids: bookId}, (/** @type{BookList} */ reply) => {
+        /** @type {HttpResponse} */
+        const reply = await Http.post("backend.php", {op: "list", ids: bookId});
 
-            /** @type{BookInfo} */
-            const data = reply['books'][0];
+        /** @type{BookInfo} */
+        const data = reply.data['books'][0];
 
-            if (data) {
-                const cacheId = 'epube-book.' + bookId;
+        if (data) {
+            const cacheId = 'epube-book.' + bookId;
 
-                localforage.setItem(cacheId, data).then((data) => {
+            await localforage.setItem(cacheId, data);
+            console.log(cacheId + ' got data');
 
-                    console.log(cacheId + ' got data');
+            const promises = [];
 
-                    const promises = [];
+            promises.push(Http.blob('backend.php?op=download&id=' + data.epub_id).then((resp) => {
+                console.log(cacheId + ' got book');
+                return localforage.setItem(cacheId + '.book', resp.blob);
+            }).catch((e) => console.warn('failed to download book', e)));
 
-                    promises.push(fetch('backend.php?op=download&id=' + data.epub_id, {credentials: 'same-origin'}).then(function(resp) {
-                        if (resp.status == 200) {
-                            console.log(cacheId + ' got book');
+            promises.push(Http.text("backend.php?op=getpagination&id=" + data.epub_id).then((resp) => {
+                console.log(cacheId + ' got pagination');
+                return localforage.setItem(cacheId + '.locations', JSON.parse(resp.text));
+            }).catch((e) => console.warn('failed to download pagination', e)));
 
-                            localforage.setItem(cacheId + '.book', resp.blob());
-                        }
-                    }));
+            promises.push(Http.text("backend.php?op=getlastread&id=" + data.epub_id).then((resp) => {
+                console.log(cacheId + ' got lastread');
+                return localforage.setItem(cacheId + '.lastread', JSON.parse(resp.text));
+            }).catch((e) => console.warn('failed to download lastread', e)));
 
-                    promises.push(fetch("backend.php?op=getpagination&id=" + data.epub_id, {credentials: 'same-origin'}).then(function(resp) {
-                        if (resp.status == 200) {
-                            console.log(cacheId + ' got pagination');
-
-                            resp.text().then(function(text) {
-                                localforage.setItem(cacheId + '.locations', JSON.parse(text));
-                            });
-                        }
-                    }));
-
-                    promises.push(fetch("backend.php?op=getlastread&id=" + data.epub_id, {credentials: 'same-origin'}).then(function(resp) {
-                        if (resp.status == 200) {
-                            console.log(cacheId + ' got lastread');
-                            resp.text().then(function(text) {
-                                localforage.setItem(cacheId + '.lastread', JSON.parse(text));
-                            });
-                        }
-                    }));
-
-                    if (data.has_cover) {
-                        promises.push(fetch("backend.php?op=cover&id=" + bookId, {credentials: 'same-origin'}).then(function(resp) {
-                            if (resp.status == 200) {
-                                console.log(cacheId + ' got cover');
-                                localforage.setItem(cacheId + '.cover', resp.blob());
-                            }
-                        }));
-                    }
-
-                    Promise.all(promises).then(() => {
-                        console.log('download done, running callback', callback);
-
-                        callback();
-
-                        $(".dl-progress")
-                            .show()
-                            .html("Finished downloading <b>" + data.title + "</b>");
-
-                        window.clearTimeout(this._dl_progress_timeout);
-
-                        this._dl_progress_timeout = window.setTimeout(function() {
-                            $(".dl-progress").fadeOut();
-                        }, 5*1000);
-                    })
-
-                });
+            if (data.has_cover) {
+                promises.push(Http.blob("backend.php?op=cover&id=" + bookId).then((resp) => {
+                    console.log(cacheId + ' got cover');
+                    return localforage.setItem(cacheId + '.cover', resp.blob);
+                }).catch((e) => console.warn('failed to download cover', e)));
             }
-        });
+
+            await Promise.all(promises);
+            console.log('download done, running callback', callback);
+
+            callback();
+
+            $(".dl-progress")
+                .show()
+                .html("Finished downloading <b>" + data.title + "</b>");
+
+            window.clearTimeout(this._dl_progress_timeout);
+
+            this._dl_progress_timeout = window.setTimeout(() => {
+                $(".dl-progress").fadeOut();
+            }, 5*1000);
+        }
     }
 
     getAll() {
@@ -514,7 +475,7 @@ class AppClass extends AppCommon {
         }
     }
 
-    populateList() {
+    async populateList() {
         const params = new URLSearchParams({
             op: "list",
             mode: this.index_mode,
@@ -523,49 +484,56 @@ class AppClass extends AppCommon {
             limit: String(60),
         });
 
-        $.get("backend.php?" + params.toString()).done((data) => {
-            const books = $("#books_container");
-            books.html("");
-
-            if (data.books && data.books.length > 0) {
-                data.books.forEach((book) => {
-                    const download_html = book.download_formats
-                        .map((fmt) => {
-                            const label_class = fmt.format === "EPUB" ? "label-success" : "label-primary";
-                            return `<li><a target="_blank" href="backend.php?op=download&id=${fmt.id}">Download: <span class="label ${label_class}">${fmt.format}</span></a></li>`;
-                        })
-                        .join("");
-
-                    const menuItems = [
-                        `<li><a href="#" class="summary_link" data-book-id="${book.id}">Summary</a></li>`,
-                        `<li><a href="#" class="fav_item" data-is-fav="${book.is_fav ? "1" : "0"}"
-                            data-book-id="${book.id}">${book.is_fav ? "Remove from favorites" : "Add to favorites"}</a></li>`,
-                    ];
-
-                    if (book.epub_id) {
-                        menuItems.push(`<li><a href="#" data-book-id="${book.id}" class="offline_dropitem"></a></li>`);
-                        menuItems.push('<li class="divider"></li>');
-                    }
-
-                    menuItems.push(download_html);
-
-                    const cell = this.renderBookCell(book, {
-                        menuItems: menuItems,
-                    });
-
-                    books.append(cell);
-                });
-
-                this.showCovers();
-                this.updateOfflinePrompts();
-            }
-
-            this.updateIndexPagination(data);
-        }).fail((xhr) => {
-            if (xhr.status === 401) {
+        /** @type {HttpResponse} */
+        let resp;
+        try {
+            resp = await Http.get("backend.php?" + params.toString());
+        } catch (e) {
+            const err = /** @type {HttpError} */(e);
+            if (err.status === 401) {
                 window.location.href = "login.php";
             }
-        });
+            return;
+        }
+
+        const data = resp.data;
+        const books = $("#books_container");
+        books.html("");
+
+        if (data) {
+            data.books.forEach((book) => {
+                const download_html = book.download_formats
+                    .map((fmt) => {
+                        const label_class = fmt.format === "EPUB" ? "label-success" : "label-primary";
+                        return `<li><a target="_blank" href="backend.php?op=download&id=${fmt.id}">Download: <span class="label ${label_class}">${fmt.format}</span></a></li>`;
+                    })
+                    .join("");
+
+                const menuItems = [
+                    `<li><a href="#" class="summary_link" data-book-id="${book.id}">Summary</a></li>`,
+                    `<li><a href="#" class="fav_item" data-is-fav="${book.is_fav ? "1" : "0"}"
+                        data-book-id="${book.id}">${book.is_fav ? "Remove from favorites" : "Add to favorites"}</a></li>`,
+                ];
+
+                if (book.epub_id) {
+                    menuItems.push(`<li><a href="#" data-book-id="${book.id}" class="offline_dropitem"></a></li>`);
+                    menuItems.push('<li class="divider"></li>');
+                }
+
+                menuItems.push(download_html);
+
+                const cell = this.renderBookCell(book, {
+                    menuItems: menuItems,
+                });
+
+                books.append(cell);
+            });
+
+            this.showCovers();
+            this.updateOfflinePrompts();
+        }
+
+        this.updateIndexPagination(data);
     }
 
     updateIndexPagination(data) {
@@ -625,7 +593,7 @@ class AppClass extends AppCommon {
      * @returns {JQuery<HTMLElement>} The created cell element.
      */
     renderBookCell(book, opts) {
-        console.log('renderBookCell', book, opts);
+        //console.log('renderBookCell', book, opts);
 
         const cellThumbClass = book.is_read ? "read" : "";
         const cellTitleClass = book.in_progress ? "in_progress" : "";

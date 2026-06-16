@@ -15,5 +15,7 @@ parameters:
       - node_modules/*
       - vendor/**/*
       - lib/**/*
+      - tests/*
+      - tests_integration/*
    paths:
       - .
