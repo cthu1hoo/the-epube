@@ -625,7 +625,7 @@ class AppClass extends AppCommon {
      * @returns {JQuery<HTMLElement>} The created cell element.
      */
     renderBookCell(book, opts) {
-        console.log('renderBookCell', book, opts);
+        //console.log('renderBookCell', book, opts);
 
         const cellThumbClass = book.is_read ? "read" : "";
         const cellTitleClass = book.in_progress ? "in_progress" : "";
