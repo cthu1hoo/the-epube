@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import * as esbuild from 'esbuild';
-import { readFileSync } from 'fs';
+import { copyFileSync, readFileSync } from 'fs';
 import { writeFile } from 'fs/promises';
+import { globSync } from 'glob';
 import less from 'less';
 import chokidar from 'chokidar';
 import path from 'path';
@@ -95,20 +96,28 @@ async function buildApp() {
 		}
 	});
 
+	console.log('creating timestamped js files...');
+
+	// also create suffixed filenames for our worker to determine proper replica (a pseudo-atomic build)
+	const builtFiles = globSync('dist/**/*.js');
+	for (const file of builtFiles) {
+		const newFileName = `${file}_${CACHE_VERSION}`;
+		copyFileSync(file, newFileName);
+	}
+
 	console.log('building service worker...');
 
 	const workerContent = readFileSync("src/worker.js");
 
-	let MANIFEST_ASSETS = CACHE_ASSETS;
+	// Use suffixed JS filenames in manifest (stripped by worker for cache keys)
+	// worker.js itself is the service worker — not versioned, replaced atomically by deploy
+	let MANIFEST_ASSETS = CACHE_ASSETS.map(asset =>
+		asset.endsWith('.js') && asset !== 'worker.js' ? `${asset}_${CACHE_VERSION}` : asset
+	);
 
 	// Add fonts and images
-	try {
-		const { globSync } = await import('glob');
-		MANIFEST_ASSETS.push(...globSync('lib/fonts/*'));
-		MANIFEST_ASSETS.push(...globSync('img/*.png'));
-	} catch {
-		// glob not available, skip
-	}
+	MANIFEST_ASSETS.push(...globSync('lib/fonts/*'));
+	MANIFEST_ASSETS.push(...globSync('img/*.png'));
 
 	// deduplicate
 	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
