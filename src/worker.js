@@ -15,16 +15,35 @@ sw.addEventListener('install', (event) => {
         (async () => {
             console.log('[worker] install started', CACHE_NAME);
 
-            // await loadConfig();
-
             const cache = await caches.open(CACHE_NAME);
 
-            // 1. Map assets to Request objects that bypass old service worker caches
-            const requests = MANIFEST_ASSETS.map((url) => new Request(url, { cache: 'reload' }));
-
             try {
-                // 2. Atomic install: fills cache entirely, or fails completely if one file is missing
-                await cache.addAll(requests);
+                // 1. Fetch all assets concurrently with version parameters
+                const fetchPromises = MANIFEST_ASSETS.map(async (url) => {
+                    const cleanUrl = new URL(url, location.href);
+
+                    // normalize = strip CACHE_VERSION suffix from pathname
+                    cleanUrl.pathname = cleanUrl.pathname.replace("_" + CACHE_VERSION, "");
+
+                    // this is our original URL from manifest (with suffix if set)
+                    const networkUrl = new URL(url, location.href);
+
+                    const response = await fetch(networkUrl.toString(), { cache: 'reload' });
+
+                    // Emulate cache.addAll behavior: fail if any status is not 200-299
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch ${cleanUrl} (Status: ${response.status})`);
+                    }
+
+                    return {
+                        cleanUrlStr: cleanUrl.toString(),
+                        response: response.clone()
+                    };
+                });
+
+                const results = await Promise.all(fetchPromises);
+                await Promise.all(results.map(({ cleanUrlStr, response }) => cache.put(cleanUrlStr, response)));
+
                 console.log('[worker] all assets cached successfully');
 
                 // Only skip waiting if the entire cache was successfully built
@@ -32,6 +51,9 @@ sw.addEventListener('install', (event) => {
             } catch (err) {
                 console.error('[worker] Critical precache failed! Critical asset missing:', err);
                 // Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
+
+                // we need to tell the browser the install failed so it throws away this worker, otherwise it gets stuck in waiting
+                throw err;
             }
         })()
     );
