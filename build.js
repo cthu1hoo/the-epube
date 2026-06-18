@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import * as esbuild from 'esbuild';
-import { copyFileSync, readFileSync } from 'fs';
+import { copyFileSync, readFileSync, unlinkSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import { globSync } from 'glob';
 import less from 'less';
@@ -97,6 +97,12 @@ async function buildApp() {
 	});
 
 	console.log('creating timestamped js files...');
+
+	// remove stale timestamped files from previous builds
+	const oldVersioned = globSync('dist/*_v[0-9]*');
+	for (const f of oldVersioned) {
+		try { unlinkSync(f); } catch { /* ignore */ }
+	}
 
 	// also create suffixed filenames for our worker to determine proper replica (a pseudo-atomic build)
 	const builtFiles = globSync('dist/**/*.js');
