@@ -26,7 +26,7 @@ class ReaderClass extends AppCommon {
 
     _prevent_lastread;
 
-    version = BUILD_CACHE_VERSION;
+    cacheVersion = BUILD_CACHE_VERSION;
 
     cosmeticVersion = BUILD_VERSION;
 
@@ -110,7 +110,7 @@ class ReaderClass extends AppCommon {
     }
 
     async init() {
-        console.log('version', this.version, 'current, worker', await this.getActiveCacheVersion());
+        console.log('cache version, current:', this.cacheVersion, 'worker:', await this.getActiveCacheVersion());
 
         this.csrf_token = Cookie.get('epube_csrf_token');
 
@@ -706,7 +706,7 @@ class ReaderClass extends AppCommon {
                 });
             }
 
-            $(".last-mod-timestamp").html(`${this.cosmeticVersion} &mdash; ${this.version}
+            $(".last-mod-timestamp").html(`${this.cosmeticVersion} &mdash; ${this.cacheVersion}
                 (${this.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
                 `);
 

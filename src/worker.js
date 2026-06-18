@@ -67,7 +67,6 @@ sw.addEventListener('message', (event) => {
         // Respond directly to the specific frontend window/tab that asked
         event.ports[0].postMessage({ cacheName: CACHE_VERSION });
     }
-
 });
 
 // Activate: clean up old caches and take control of all pages
