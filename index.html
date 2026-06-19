@@ -1,83 +1,97 @@
 <!DOCTYPE html>
 <html>
 <head>
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link href="lib/bootstrap/v3/css/bootstrap.min.css" rel="stylesheet" media="screen">
-	<link id="theme_css" href="lib/bootstrap/v3/css/theme-dark.min.css" rel="stylesheet" media="screen">
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="lib/bootstrap/v3/css/bootstrap.min.css" rel="stylesheet" media="screen">
+<link id="theme_css" href="lib/bootstrap/v3/css/theme-dark.min.css" rel="stylesheet" media="screen">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 
-	<script src="dist/app-libs.min.js"></script>
-	<script src="dist/app.min.js"></script>
+<script src="dist/app-libs.min.js"></script>
+<script src="dist/app.min.js"></script>
 
-	<title>The Epube</title>
-	<link type="text/css" rel="stylesheet" media="screen" href="dist/app.min.css" />
-	<link rel="shortcut icon" type="image/png" href="img/favicon.png" />
-	<link rel="manifest" href="manifest.json">
-	<meta name="mobile-web-app-capable" content="yes">
-	<script type="text/javascript">
-		'use strict';
+<title>The Epube</title>
+<link type="text/css" rel="stylesheet" media="screen" href="dist/app.min.css" />
+<link rel="shortcut icon" type="image/png" href="img/favicon.png" />
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<script type="text/javascript">
+    'use strict';
 
-		const App = new AppClass();
+    const App = new AppClass();
 
-		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker
-				.register('worker.js')
-				.then(function() {
-					console.log("service worker registered");
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+            .register('worker.js')
+            .then(function(registration) {
+                console.log("service worker registered", registration);
 
-					$(document).ready(function() {
-						App.init();
-					});
-				});
-		} else {
-			alert("Service worker support missing in browser (are you using plain HTTP?).");
-		}
-	</script>
+                setInterval(() => {
+                    registration.update();
+                    console.log('checking for service worker updates...');
+                }, 1000 * 60 * 60); // hourly
+
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    console.log('new service worker activated in background');
+
+                    $(".update_link").fadeIn();
+                });
+
+                $(document).ready(function() {
+                    App.init();
+                });
+            });
+    } else {
+        alert("Service worker support missing in browser (are you using plain HTTP?).");
+    }
+</script>
 </head>
 <body class="epube-index">
 
 <div class="navbar navbar-default navbar-static-top">
 <div class="container">
-	<div class="navbar-header">
-		<span class="navbar-brand"><a href="?" class="cosmetic_version">The Epube</a></span>
+<div class="navbar-header">
+    <span class="navbar-brand"><a href="?" class="cosmetic_version">The Epube</a></span>
 
-		<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#nav-collapse" aria-expanded="false">
-			<span class="sr-only">Toggle navigation</span>
-			<span class="icon-bar"></span>
-			<span class="icon-bar"></span>
-			<span class="icon-bar"></span>
-		</button>
+    <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#nav-collapse" aria-expanded="false">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+    </button>
 
-	</div>
+</div>
 
-	<div class="collapse navbar-collapse" id="nav-collapse">
+<div class="collapse navbar-collapse" id="nav-collapse">
 
-		<ul class="nav navbar-nav">
-			<li class="index_all"><a href="index.html">All</a></li>
-			<li class="index_favorites"><a href="index.html?mode=favorites">Favorites</a></li>
-			<li><a href="offline.html">Local</a></li>
-		</ul>
+    <ul class="nav navbar-nav">
+        <li class="index_all"><a href="index.html">All</a></li>
+        <li class="index_favorites"><a href="index.html?mode=favorites">Favorites</a></li>
+        <li><a href="offline.html">Local</a></li>
+    </ul>
 
-		<form class="navbar-form navbar-right">
-			<div class="input-group">
-				<input type="text" name="query" class="form-control search_query" placeholder="Search for..."
-					value="">
-				<input type="hidden" name="mode" value="">
-				<span class="input-group-btn">
-					<button type="submit" class="btn btn-default">Go</button>
-				</span>
-			</div>
-		</form>
+    <form class="navbar-form navbar-right">
+        <div class="input-group">
+            <input type="text" name="query" class="form-control search_query" placeholder="Search for..."
+                value="">
+            <input type="hidden" name="mode" value="">
+            <span class="input-group-btn">
+                <button type="submit" class="btn btn-default">Go</button>
+            </span>
+        </div>
+    </form>
 
-		<ul class="nav navbar-nav navbar-right">
-			<li><a href="#" class="download_all_link" title="Download all">
-				<span class="glyphicon glyphicon-download-alt text-primary"></span> <span class='hidden-sm hidden-md hidden-lg'>Download all</span>
-			</a></li>
-			<li><a href="#" class="logout_link" title="Log out">
-				<span class="glyphicon glyphicon-log-out"></span> <span class='hidden-sm hidden-md hidden-lg'>Log out</span>
-			</a></li>
-		</ul>
-	</div>
+    <ul class="nav navbar-nav navbar-right">
+        <li><a href="#" class="download_all_link" title="Download all">
+            <span class="glyphicon glyphicon-download-alt text-primary"></span> <span class='hidden-sm hidden-md hidden-lg'>Download all</span>
+        </a></li>
+        <li><a href="#" class="update_link" style="display : none" title="New version available">
+            <span class="text-info glyphicon glyphicon-refresh"></span> <span class="hidden-sm hidden-md hidden-lg">New version available, click to update</span>
+        </a></li>
+        <li><a href="#" class="logout_link" title="Log out">
+            <span class="glyphicon glyphicon-log-out"></span> <span class='hidden-sm hidden-md hidden-lg'>Log out</span>
+        </a></li>
+    </ul>
+</div>
 
 </div>
 </div>
@@ -87,31 +101,31 @@
 <div class="container container-main">
 
 <form class="form-inline separate-search" style="display : none">
-	<div class="input-group">
-		<input type="text" name="query" class="form-control" placeholder="Search for..."
-			   value="">
-		<input type="hidden" name="mode" value="">
-		<span class="input-group-btn">
-				<button type="submit" class="btn btn-default">Go</button>
-		</span>
-	</div>
+<div class="input-group">
+    <input type="text" name="query" class="form-control" placeholder="Search for..."
+            value="">
+    <input type="hidden" name="mode" value="">
+    <span class="input-group-btn">
+            <button type="submit" class="btn btn-default">Go</button>
+    </span>
+</div>
 </form>
 
 <div class="modal fade" id="summary-modal" tabindex="-1" role="dialog">
-  <div class="modal-dialog" role="document">
-	<div class="modal-content">
-	  <div class="modal-header">
-		<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-		<h4 class="modal-title">Summary</h4>
-	  </div>
-	  <div class="modal-body">
-			<div class="book-summary"> </div>
-	  </div>
-	  <div class="modal-footer">
-		<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-	  </div>
-	</div>
-  </div>
+<div class="modal-dialog" role="document">
+<div class="modal-content">
+    <div class="modal-header">
+    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    <h4 class="modal-title">Summary</h4>
+    </div>
+    <div class="modal-body">
+        <div class="book-summary"> </div>
+    </div>
+    <div class="modal-footer">
+    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+    </div>
+</div>
+</div>
 </div>
 
 <div style="display : none" class="alert alert-info dl-progress"></div>
@@ -119,9 +133,9 @@
 <div id="books_container" class="row display-flex"></div>
 
 <ul class="pager">
-	<li class="previous disabled"><a href="#">&larr; Previous</a></li>
-	<li class="pager-info"><span>Loading, please wait...</span></li>
-	<li class="next"><a href="#">&rarr; Next</a></li>
+<li class="previous disabled"><a href="#">&larr; Previous</a></li>
+<li class="pager-info"><span>Loading, please wait...</span></li>
+<li class="next"><a href="#">&rarr; Next</a></li>
 </ul>
 
 </div>

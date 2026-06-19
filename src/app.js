@@ -140,6 +140,13 @@ class AppCommon {
         $("#theme_css").attr("href",
             "lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
     }
+
+    escapeHtml(str) {
+        if (!str) return "";
+        const div = document.createElement("div");
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
 }
 
 /* eslint-disable-next-line no-unused-vars */
@@ -224,14 +231,8 @@ class AppClass extends AppCommon {
         this.populateList();
 
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.addEventListener('message', () => {
-                // Future: handle SW messages (e.g., update available notifications)
-            });
-
             this.showCovers();
             this.updateOfflinePrompts();
-            //this.refreshCache();
-
         } else {
             $(".container-main")
                 .addClass("alert alert-danger")
@@ -240,10 +241,6 @@ class AppClass extends AppCommon {
     }
 
     initCommonEventHandlers() {
-        /* $(".refresh_cache_link").on('click', () => {
-            this.refreshCache(true);
-        }); */
-
         $(".remove_all_downloads").on('click', () => {
             this.removeAll();
         });
@@ -255,6 +252,11 @@ class AppClass extends AppCommon {
         $(".download_all_link").on('click', (e) => {
             e.preventDefault();
             this.getAll();
+        });
+
+        $(".update_link").on('click', (e) => {
+            e.preventDefault();
+            window.location.reload();
         });
 
         $(".cosmetic_version").attr('title', this.cosmeticVersion);
@@ -475,7 +477,7 @@ class AppClass extends AppCommon {
 
             $(".dl-progress")
                 .show()
-                .html("Finished downloading <b>" + data.title + "</b>");
+                .html("Finished downloading <b>" + this.escapeHtml(data.title) + "</b>");
 
             window.clearTimeout(this._dl_progress_timeout);
 
@@ -646,13 +648,6 @@ class AppClass extends AppCommon {
         const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
 
         pagerInfo.find("span").text(`Page ${currentPage} of ${totalPages}`);
-    }
-
-    escapeHtml(str) {
-        if (!str) return "";
-        const div = document.createElement("div");
-        div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
     }
 
     /**
