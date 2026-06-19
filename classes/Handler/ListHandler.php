@@ -32,7 +32,7 @@ class ListHandler implements RequestHandlerInterface, AuthRequired
 
             $fav_ids = [];
             while ($line = $fav_sth->fetch()) {
-                array_push($fav_ids, $line["bookid"]);
+                array_push($fav_ids, (int) $line["bookid"]);
             }
 
             if (empty($fav_ids)) {
