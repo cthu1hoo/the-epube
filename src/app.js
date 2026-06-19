@@ -231,14 +231,8 @@ class AppClass extends AppCommon {
         this.populateList();
 
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.addEventListener('message', () => {
-                // Future: handle SW messages (e.g., update available notifications)
-            });
-
             this.showCovers();
             this.updateOfflinePrompts();
-            //this.refreshCache();
-
         } else {
             $(".container-main")
                 .addClass("alert alert-danger")
@@ -247,10 +241,6 @@ class AppClass extends AppCommon {
     }
 
     initCommonEventHandlers() {
-        /* $(".refresh_cache_link").on('click', () => {
-            this.refreshCache(true);
-        }); */
-
         $(".remove_all_downloads").on('click', () => {
             this.removeAll();
         });
@@ -262,6 +252,11 @@ class AppClass extends AppCommon {
         $(".download_all_link").on('click', (e) => {
             e.preventDefault();
             this.getAll();
+        });
+
+        $(".update_link").on('click', (e) => {
+            e.preventDefault();
+            window.location.reload();
         });
 
         $(".cosmetic_version").attr('title', this.cosmeticVersion);
