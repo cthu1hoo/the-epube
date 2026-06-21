@@ -45,7 +45,7 @@ class LoginHandler implements RequestHandlerInterface
     }
 
     /** @return array{array{result: string, user: string, csrf_token: string}|null, int} */
-    private function doLocalLogin(string $username, string $password): ?array
+    private function doLocalLogin(string $username, string $password): array
     {
         $user = ORM::for_table('epube_users')
             ->where('username', $username)
