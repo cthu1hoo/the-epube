@@ -22,3 +22,5 @@ create table if not exists epube_favorites(
 	id integer not null primary key autoincrement,
 	bookid integer not null,
 	owner varchar(200) not null);
+
+create index if not exists epube_users_last_auth_attempt on epube_users(last_auth_attempt);
