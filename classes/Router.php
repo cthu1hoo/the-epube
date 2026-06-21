@@ -45,7 +45,7 @@ class Router
         }
 
         // Check auth for handlers that require it
-        if ($handler instanceof AuthRequired && empty($_SESSION["owner"])) {
+        if ($handler instanceof AuthRequired && !validate_session()) {
             return (new Response())
                 ->withStatus(401)
                 ->withBody(json_encode(["error" => "Unauthorized"]));

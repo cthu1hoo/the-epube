@@ -13,6 +13,7 @@
 
 	$router = new Router();
 	$router->addMiddleware(new CsrfMiddleware());
+	$router->addMiddleware(new RateLimitMiddleware());
 
 	$router->addRoute("perform-login", new \Handler\LoginHandler());
 	$router->addRoute("perform-oidc-login", new \Handler\LoginHandler());

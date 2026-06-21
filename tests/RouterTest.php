@@ -132,6 +132,7 @@ final class RouterTest extends TestCase
 		};
 		$this->router->addRoute('protected', $handler);
 		$_SESSION['owner'] = 'testuser';
+		$_SESSION['pass_hash'] = 'dummy';
 
 		$response = $this->router->dispatchResponse('protected');
 
