@@ -53,7 +53,11 @@ class DefineHandler implements RequestHandlerInterface, AuthRequired
                     $word = mb_substr($word, 0, mb_strlen($word) - 1);
                 }
             } else {
-                array_push($result, curl_error($ch));
+                $curlErr = curl_error($ch);
+                if ($curlErr) {
+                    user_error("dictd define lookup failed for '$word': $curlErr", E_USER_WARNING);
+                }
+                array_push($result, "Dictionary lookup failed. Please try again later.");
             }
 
             curl_close($ch);
