@@ -58,8 +58,10 @@
 									$("#login_notice").text(response.error || "Login failed.").show();
 								}
 							},
-							error: () => {
-								$("#login_notice").text("Server error. Please try again.").show();
+							error: (response) => {
+                                console.log(response);
+
+								$("#login_notice").text(response.responseJSON?.error ?? `Server error ${response.status}. Please try again.`).show();
 							}
 						});
 					});
