@@ -11,20 +11,33 @@ use Response;
 
 class LoginHandler implements RequestHandlerInterface
 {
-    /** @return array<string, string>|null */
+    /** @return array{result: string, user: string, csrf_token: string}|null */
     private function doLocalLogin(string $username, string $password): ?array
     {
-        $pass_hash = 'SHA256:' . hash('sha256', "$username:" . $password);
-
         $user = ORM::for_table('epube_users')
             ->where('username', $username)
-            ->where('pass', $pass_hash)
             ->find_one();
 
         if (!$user) {
             return null;
         }
 
+        // Verify password against stored hash (legacy or modern)
+        $legacy = str_starts_with($user->pass, 'SHA256:');
+        $valid  = $legacy
+            ? hash_equals($user->pass, 'SHA256:' . hash('sha256', "$username:$password"))
+            : password_verify($password, $user->pass);
+
+        if (!$valid) {
+            return null;
+        }
+
+        // Upgrade legacy hash to bcrypt
+        if ($legacy) {
+            $this->upgradePassword($user, $password);
+        }
+
+        // Set up session
         if (session_status() != PHP_SESSION_ACTIVE) {
             session_start();
         }
@@ -39,6 +52,17 @@ class LoginHandler implements RequestHandlerInterface
             "/", "", Config::is_server_https());
 
         return ["result" => "ok", "user" => $username, "csrf_token" => $_SESSION["csrf_token"]];
+    }
+
+    /**
+     * Upgrade a legacy SHA256 password hash to bcrypt.
+     * Called after successful verification — the plaintext password is already known.
+     */
+    private function upgradePassword(object $user, string $password): void
+    {
+        $newHash = password_hash($password, PASSWORD_BCRYPT);
+        $user->pass = $newHash;
+        $user->save();
     }
 
     private function doOidcLogin(): void
