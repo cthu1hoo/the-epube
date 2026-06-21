@@ -1,7 +1,8 @@
 create table if not exists epube_users (
 	id serial not null primary key,
 	username varchar(100) not null unique,
-	pass varchar(200) not null);
+	pass varchar(200) not null,
+	last_auth_attempt bigint default null);
 
 create table if not exists epube_pagination (
 	id serial not null primary key,
@@ -26,4 +27,5 @@ create table if not exists epube_sessions (id varchar(250) not null primary key,
 	data text,
 	expire integer not null);
 
-create index epube_sessions_expire_index on epube_sessions(expire);
+create index if not exists epube_sessions_expire_index on epube_sessions(expire);
+create index if not exists epube_users_last_auth_attempt on epube_users(last_auth_attempt);
