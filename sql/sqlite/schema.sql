@@ -7,7 +7,8 @@ create table if not exists epube_pagination (
 create table if not exists epube_users (
 	id integer not null primary key autoincrement,
 	username varchar(100) not null,
-	pass varchar(200) not null);
+	pass varchar(200) not null,
+	last_auth_attempt bigint default null);
 
 create table if not exists epube_books (
 	id integer not null primary key autoincrement,

@@ -1,7 +1,8 @@
 create table if not exists epube_users (
 	id serial not null primary key,
 	username varchar(100) not null unique,
-	pass varchar(200) not null);
+	pass varchar(200) not null,
+	last_auth_attempt bigint default null);
 
 create table if not exists epube_pagination (
 	id serial not null primary key,
