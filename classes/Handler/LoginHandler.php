@@ -37,11 +37,18 @@ class LoginHandler implements RequestHandlerInterface
             }
         }
 
-        // Record this attempt timestamp before expensive password verification.
-        $user->last_auth_attempt = time();
-        $user->save();
-
         return false;
+    }
+
+    /**
+     * Record a failed authentication attempt for rate limiting purposes.
+     */
+    private function recordFailedAttempt(object $user): void
+    {
+        if (Config::get_schema_version() >= 3) {
+            $user->last_auth_attempt = time();
+            $user->save();
+        }
     }
 
     /** @return array{array{result: string, user: string, csrf_token: string}|null, int} */
@@ -68,6 +75,7 @@ class LoginHandler implements RequestHandlerInterface
             : password_verify($password, $user->pass);
 
         if (!$valid) {
+            $this->recordFailedAttempt($user);
             return [null, self::USER_WRONG_PASSWORD];
         }
 
