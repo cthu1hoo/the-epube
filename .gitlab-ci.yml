@@ -28,6 +28,9 @@ include:
   - project: 'ci/ci-templates'
     ref: master
     file: .ci-build-npm.yml
+  - project: 'ci/ci-templates'
+    ref: master
+    file: .ci-mr-review.yml
 
 phpunit:
   extends: .phpunit
