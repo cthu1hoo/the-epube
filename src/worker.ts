@@ -70,7 +70,6 @@ sw.addEventListener('activate', (event) => {
                 await caches.delete(key);
             }
         }
-        // @ts-expect-error TS(2551): Property 'clients' does not exist on type 'Window ... Remove this comment to see the full error message
         await sw.clients.claim();
     };
     // Hand the executed promise directly to the event

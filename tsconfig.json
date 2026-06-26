@@ -1,16 +1,22 @@
 {
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "noImplicitAny": false,
+    "ignoreDeprecations": "6.0",
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["bootstrap", "localforage", "node", "epub.js/types", "localforage"],
+    "noImplicitAny": false,
+    "moduleResolution": "node",
     "typeRoots": [
-      "node_modules/@types",
-      "lib",
-      "node_modules"
-    ]
-  },
-  "include": ["src/**/*"]
+      "./node_modules/@types",
+      "./lib"
+    ],
+    "types": [
+      "jquery",
+      "bootstrap",
+      "node",
+    ],
+    "paths": {
+      "localforage": ["./node_modules/localforage/typings/localforage.d.ts"],
+      "epubjs": ["./node_modules/epub.js/types/index.d.ts"]
+    }
+  }
 }
