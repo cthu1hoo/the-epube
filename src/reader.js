@@ -735,9 +735,12 @@ class ReaderClass extends AppCommon {
 
         $('#dict-modal').on('shown.bs.modal', () => {
             $(".dict_query")
-                .off("change")
-                .on("change", () => {
-                    this.lookupWord(null, null, '.dict_query');
+                .off("keyup")
+                .on("keyup", (evt) => {
+                    if (evt.which === 13) {
+                        evt.preventDefault();
+                        this.lookupWord(null, null, '.dict_query');
+                    }
                 });
 
             $(".dict_result").scrollTop(0);
