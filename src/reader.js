@@ -582,7 +582,7 @@ class ReaderClass extends AppCommon {
                     });
 
                     if (toc_entry && toc_entry.label)
-                        $(".chapter_title").html(toc_entry.label.trim() + " | ");
+                        $(".chapter_title").text(this.escapeHtml(toc_entry.label.trim()) + " | ");
 
                     this.generateTocBar(book, this.flattenToc(book));
                 }
@@ -792,7 +792,7 @@ class ReaderClass extends AppCommon {
 
                     const a = $("<a>")
                         .attr('href', '#')
-                        .html("<b class='pull-right'>" + toc_loc_msg(row.href) + "</b>" + row.label)
+                        .html("<b class='pull-right'>" + toc_loc_msg(row.href) + "</b>" + _reader.escapeHtml(row.label))
                         .attr('data-href', row.href)
                         .click(function() {
                             book.rendition.display(a.attr('data-href'));
@@ -821,7 +821,7 @@ class ReaderClass extends AppCommon {
                 try {
                     const a = $("<a>")
                         .attr('href', '#')
-                        .html("<b class='pull-right'>" + toc_loc_msg(row.href) + "</b>" + row.label)
+                        .html("<b class='pull-right'>" + toc_loc_msg(row.href) + "</b>" + _reader.escapeHtml(row.label))
                         .attr('data-href', row.href)
                         .click(function() {
                             book.rendition.display(a.attr('data-href'));
@@ -1395,7 +1395,7 @@ class ReaderClass extends AppCommon {
 
             if (data.data) {
 
-                $(".dict_result").html(data.data.result.join("<br/>"));
+                $(".dict_result").html(data.data.result.map((r) => this.escapeHtml(String(r))).join("<br/>"));
                 $(".dict_query").val(word);
 
                 if (callback) callback();

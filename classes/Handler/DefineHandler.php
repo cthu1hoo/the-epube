@@ -46,7 +46,7 @@ class DefineHandler implements RequestHandlerInterface, AuthRequired
                 $retParsed = $this->parseDictReply($dictReply);
 
                 if (count($retParsed) > 0) {
-                    array_push($result, "<strong>" . htmlspecialchars($word, ENT_QUOTES, 'UTF-8') . "</strong>");
+                    array_push($result, htmlspecialchars($word, ENT_QUOTES, 'UTF-8') . ":");
                     $result = array_merge($result, $retParsed);
                     break;
                 } else {
