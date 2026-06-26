@@ -32,16 +32,3 @@
 
         return "";
     }
-
-    /**
-     * This is used for user http parameters unless HTML code is actually needed.
-     */
-    function clean(mixed $param): mixed {
-        if (is_array($param)) {
-            return array_map("trim", array_map("strip_tags", $param));
-        } else if (is_string($param)) {
-            return trim(strip_tags($param));
-        } else {
-            return $param;
-        }
-    }
