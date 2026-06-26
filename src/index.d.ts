@@ -38,6 +38,11 @@ declare interface BookList {
     limit: number;
 }
 
+declare interface LastRead {
+    cfi: string;
+    page: number;
+}
+
 declare var EpubeApp: EpubeApp;
 
 declare var localforage: LocalForage;
