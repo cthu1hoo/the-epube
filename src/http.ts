@@ -65,7 +65,7 @@ resp.text().then((t: any) => { (err as any).responseText = t; }).catch(() => {
      * @param {Record<string, string> | null} [params] - optional query parameters
      * @returns {Promise<HttpResponse>}
      */
-    static async get(url: any, params: any) {
+    static async get(url: any, params: any = null) {
         const urlWithParams = Http._appendParams(url, params);
         const resp = await fetch(urlWithParams, {
             method: 'GET',
@@ -112,7 +112,7 @@ resp.text().then((t: any) => { (err as any).responseText = t; }).catch(() => {
      * @param {Record<string, string> | null} [params] - optional query parameters
      * @returns {Promise<HttpBlobResponse>}
      */
-    static async blob(url: any, params: any) {
+    static async blob(url: any, params: any = null) {
         const urlWithParams = Http._appendParams(url, params);
         const resp = await fetch(urlWithParams, {
             method: 'GET',
@@ -133,7 +133,7 @@ resp.text().then((t: any) => { (err as any).responseText = t; }).catch(() => {
      * @param {Record<string, string> | null} [params] - optional query parameters
      * @returns {Promise<HttpTextResponse>}
      */
-    static async text(url: any, params: any) {
+    static async text(url: any, params: any = null) {
         const urlWithParams = Http._appendParams(url, params);
         const resp = await fetch(urlWithParams, {
             method: 'GET',

@@ -41,6 +41,7 @@ declare interface BookList {
 declare interface LastRead {
     cfi: string;
     page: number;
+    total: number;
 }
 
 declare var EpubeApp: EpubeApp;

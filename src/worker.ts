@@ -1,7 +1,6 @@
 /// <reference lib="webworker" />
 
-/** @type {ServiceWorkerGlobalScope} */
-const sw = (/** @type {any} */ (self));
+const sw = (self as typeof globalThis) as unknown as ServiceWorkerGlobalScope;
 
 const CACHE_PREFIX = 'epube';
 

@@ -317,7 +317,7 @@ class AppClass extends AppCommon {
             $("#summary-modal").modal();
 
         } else {
-            const data = await localforage.getItem("epube-book." + bookId);
+            const data = await localforage.getItem("epube-book." + bookId) as BookInfo;
             const comment = data.comment ? data.comment : 'No description available';
 
             $("#summary-modal .modal-title").text(data.title);
@@ -466,7 +466,7 @@ class AppClass extends AppCommon {
             await localforage.setItem(cacheId, data);
             console.log(cacheId + ' got data');
 
-            const promises = [];
+            const promises: Promise<any>[] = [];
 
             promises.push(Http.blob('backend.php?op=download&id=' + data.epub_id).then((resp) => {
                 console.log(cacheId + ' got book');
@@ -791,8 +791,7 @@ class AppClass extends AppCommon {
 
                     if (results[0] && results[3]) {
 
-                        /** @type BookInfo */
-                        const info = results[0];
+                        const info = results[0] as BookInfo;
 
                         if (query) {
                             const match =
@@ -805,10 +804,10 @@ class AppClass extends AppCommon {
 
                         let cover = "";
                         if (results[1]) {
-                            cover = URL.createObjectURL(results[1]);
+                            cover = URL.createObjectURL(results[1] as Blob);
                         }
 
-                        const lastread = results[2];
+                        const lastread = results[2] as LastRead;
                         info.in_progress = lastread ? lastread.page > 0 : false;
                         info.is_read = lastread ? (lastread.total > 0 && lastread.total - lastread.page < 5) : false;
 
