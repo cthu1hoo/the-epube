@@ -141,11 +141,31 @@ class AppCommon {
             "lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
     }
 
-    escapeHtml(str) {
-        if (!str) return "";
-        const div = document.createElement("div");
-        div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
+    /** htmlspecialchars()-alike for headlines data-content attribute
+      * @param {string | number | boolean} p
+      *
+      * @return {string}
+      */
+    escapeHtml(p) {
+        if (p === null || p === undefined) {
+            return '';
+        }
+
+        if (typeof p !== "string") {
+            return String(p);
+        } else {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                '/': '&#x2F;',
+                "'": '&#039;',
+                '`': '&#x60;'
+            };
+
+            return p.replace(/[&<>"'`/]/g, function(m) { return map[m]; });
+        }
     }
 }
 
