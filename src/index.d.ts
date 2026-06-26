@@ -51,3 +51,7 @@ declare const BUILD_CACHE_VERSION: string;
 declare const BUILD_MANIFEST_ASSETS: [];
 
 declare const BUILD_VERSION: string;
+
+declare var hyphenationPatternsEnUs;
+declare var hyphenationPatternsRu;
+declare var createHyphenator;

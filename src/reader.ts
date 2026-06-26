@@ -1369,7 +1369,7 @@ class ReaderClass extends AppCommon {
             $(".header,.footer").fadeIn();
     }
 
-    async lookupWord(word: any, callback: any, elem: any) {
+    async lookupWord(word: any, callback: any, elem: any = null) {
         if (elem)
             word = $(elem).val();
 
@@ -1774,7 +1774,7 @@ class ReaderLoader {
         const cache = await caches.open(cacheName);
         const cacheKeys = await cache.keys();
 
-        const promises = [];
+        const promises: Promise<void>[] = [];
         let loadFailed = false;
 
         for (const req of cacheKeys) {
