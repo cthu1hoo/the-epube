@@ -242,7 +242,7 @@ class ReaderClass extends AppCommon {
 
                 console.error(err);
 
-                $(".loading-message").html(`Unable to load book info.<br/><small>${this.escapeHtml(err.responseText)}</small>`);
+                $(".loading-message").html(`Unable to load book info.<br/><small>${this.escapeHtml((String)(err.responseText))}</small>`);
                 return;
             }
         }
@@ -1406,7 +1406,7 @@ class ReaderClass extends AppCommon {
 
             console.error(err);
 
-            $(".dict_result").html(`Network error while looking up word: ${this.escapeHtml(err.responseText)}.`);
+            $(".dict_result").html(`Network error while looking up word: ${this.escapeHtml((String)(err.responseText))}.`);
         }
     }
 
