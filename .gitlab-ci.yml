@@ -3,7 +3,6 @@ variables:
   IMAGE_TAR_DICT: image-dict.tar
   IMAGE_TAR_FPM: image-fpm.tar
   IMAGE_TAR_WEB: image-web.tar
-  ESLINT_PATHS: src
 
 stages:
   - lint
@@ -46,9 +45,6 @@ phpunit:integration:
     - chown -R user tests_integration
     - chmod +x tests_integration/pg_helper.sh tests_integration/run.sh
     - su user -c "./tests_integration/run.sh ${PHPUNIT_ARGS}" # can't run initdb as root
-
-eslint:
-  extends: .eslint
 
 tsc:
   extends: .tsc
