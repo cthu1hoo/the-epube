@@ -53,6 +53,31 @@ declare const BUILD_MANIFEST_ASSETS: [];
 
 declare const BUILD_VERSION: string;
 
-declare var hyphenationPatternsEnUs;
-declare var hyphenationPatternsRu;
-declare var createHyphenator;
+/** Pattern definition as produced by the hyphen library's build process. */
+interface HyphenPatternDefinition {
+    patterns: string[];
+    exceptions?: string[];
+}
+
+/** Optional configuration for createHyphenator. */
+interface CreateHyphenatorOptions {
+    async?: boolean;
+    debug?: boolean;
+    html?: boolean;
+    hyphenChar?: string;
+    minWordLength?: number;
+}
+
+/** A hyphenation function: takes text, returns hyphenated HTML, technically this could also return a promise in async mode but we don't use it */
+interface HyphenatorFunction {
+    (text: string, options?: { debug?: boolean; hyphenChar?: string; minWordLength?: number }): string | Promise<string>
+}
+
+/** Language-code -> hyphenator function map. */
+type HyphenateMap = Record<string, HyphenatorFunction>;
+
+declare var hyphenationPatternsEnUs: HyphenPatternDefinition;
+declare var hyphenationPatternsRu: HyphenPatternDefinition;
+declare var createHyphenator: {
+    (patternsDefinition: HyphenPatternDefinition, options?: CreateHyphenatorOptions): HyphenatorFunction;
+};
