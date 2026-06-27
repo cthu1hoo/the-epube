@@ -1,4 +1,4 @@
 - respect .editorconfig when formatting code;
 - after making any changes to PHP code, you should invoke phpstan (`npm run phpstan`), unit tests (`npm run phpunit`, `npm run phpunit:integration`);
-- after making changes to JS code, you should run eslint (`npm run eslint`);
+- after making changes to TypeScript code, you should run TypeScript compiler (`npx tsc`);
 - frontend should be built with `npm run build`;
