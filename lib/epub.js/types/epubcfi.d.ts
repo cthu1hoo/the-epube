@@ -9,7 +9,7 @@ interface EpubCFISegment {
 interface EpubCFIStep {
 	id: string,
 	tagName: string,
-	type: number,
+	type: number|string,
 	index: number
 }
 
@@ -25,8 +25,9 @@ export default class EpubCFI {
     constructor(cfiFrom?: string | Range | Node, base?: string | object, ignoreClass?: string);
 
     base: EpubCFIComponent;
-		spinePos: number;
-		range: boolean;
+    spinePos: number;
+    range: boolean;
+    path: EpubCFIComponent;
 
     isCfiString(str: string): boolean;
 

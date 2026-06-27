@@ -42,9 +42,9 @@ const LESS_FILES = [
 ]
 
 const JS_FILES = [
-	'src/http.js',
-	'src/app.js',
-	'src/reader.js'
+	'src/http.ts',
+	'src/app.ts',
+	'src/reader.ts'
 ];
 
 // Files that should be precached by the service worker
@@ -86,7 +86,7 @@ async function buildApp() {
 	console.log(`build version: ${BUILD_VERSION}`);
 
 	await esbuild.build({
-		stdin: { contents: content, resolveDir: process.cwd(), loader: 'js' },
+		stdin: { contents: content, resolveDir: process.cwd(), loader: 'ts' },
 		bundle: false,
 		minify: true,
 		outfile: 'dist/app.min.js',
@@ -113,7 +113,7 @@ async function buildApp() {
 
 	console.log('building service worker...');
 
-	const workerContent = readFileSync("src/worker.js");
+	const workerContent = readFileSync("src/worker.ts");
 
 	// Use suffixed JS filenames in manifest (stripped by worker for cache keys)
 	// worker.js itself is the service worker — not versioned, replaced atomically by deploy
@@ -129,7 +129,7 @@ async function buildApp() {
 	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
 
 	await esbuild.build({
-		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },
+		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'ts' },
 		bundle: false,
 		minify: true,
 		outfile: 'worker.js',

@@ -2,6 +2,31 @@
 
 'use strict';
 
+/** Pattern definition as produced by the hyphen library's build process. */
+
+
+declare interface HTMLElement { checked: boolean }
+declare interface Event { deltaY: number, deltaX: number }
+declare interface Node { data: string }
+
+interface NetworkError extends Error {
+  responseText?: string; // optional
+}
+
+declare type SwipeState = {
+   active: boolean,
+   startX: number,
+    startY: number,
+    startTime: number,
+    direction: 'left'|'right';
+}
+
+declare type SwipeConfig = {
+   minDistance: number,
+   velocityThreshold: number,
+   verticalDistanceThreshold: number
+}
+
 const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_FONT_FAMILY = "Arial";
 const DEFAULT_LINE_HEIGHT = 140;
@@ -12,6 +37,8 @@ const PAGE_RESET_PROGRESS = -1;
 
 /* eslint-disable-next-line no-unused-vars */
 class ReaderClass extends AppCommon {
+    _flattened_toc: any;
+    loader: any;
     csrf_token = "";
 
     last_stored_cfi = "";
@@ -20,20 +47,17 @@ class ReaderClass extends AppCommon {
 
     open_last_read_when_displayed = true;
 
-    hyphenate = {};
+    hyphenate = {} as HyphenateMap;
 
-    _prevent_lastread_timeout;
+    _prevent_lastread_timeout: any;
 
-    _prevent_lastread;
+    _prevent_lastread: any;
 
     cacheVersion = BUILD_CACHE_VERSION;
 
     cosmeticVersion = BUILD_VERSION;
 
-    /**
-     * @type {ePub.Book}
-     */
-    book;
+    book: ePub.Book;
 
     /** @type {SwipeState} */
     _swipeState = {
@@ -41,11 +65,10 @@ class ReaderClass extends AppCommon {
         startX: 0,
         startY: 0,
         startTime: 0,
-        direction: null,
+        direction: '',
     };
 
-    /** @type {SwipeConfig} */
-    _swipeConfig = {
+    _swipeConfig: SwipeConfig = {
         minDistance: 50,           // px — minimum horizontal travel to count as swipe
         velocityThreshold: 0.3,    // px/ms — minimum swipe speed
         verticalDistanceThreshold: 80, // px — vertical movement before cancelling
@@ -58,7 +81,7 @@ class ReaderClass extends AppCommon {
         this.loader = new ReaderLoader();
     }
 
-    onTouchStart(evt) {
+    onTouchStart(evt: any) {
         const touch = evt.touches[0] || evt.changedTouches[0];
 
         this._swipeState = {
@@ -70,7 +93,7 @@ class ReaderClass extends AppCommon {
         };
     }
 
-    onTouchEnd(evt) {
+    onTouchEnd(evt: any) {
         if (!this._swipeState.active) return;
 
         const touch = evt.changedTouches[0] || evt.changedTouches[evt.changedTouches.length - 1];
@@ -96,7 +119,7 @@ class ReaderClass extends AppCommon {
         }
     }
 
-    onTouchMove(evt) {
+    onTouchMove(evt: any) {
         if (!this._swipeState.active) return;
 
         const touch = evt.touches[0] || evt.changedTouches[0];
@@ -116,7 +139,7 @@ class ReaderClass extends AppCommon {
 
         Http.setCsrfToken(this.csrf_token);
 
-        $(document).on("keyup", (e) => {
+        $(document).on("keyup", (e: any) => {
             this.hotkeyHandler(e);
         });
 
@@ -132,7 +155,7 @@ class ReaderClass extends AppCommon {
             this.search();
         });
 
-        $(".prev_location_btn").on("click", (evt) => {
+        $(".prev_location_btn").on("click", (evt: any) => {
             this.openPrevious(evt.target);
         });
 
@@ -140,15 +163,15 @@ class ReaderClass extends AppCommon {
             this.nextPage();
         });
 
-        $("#left, #right").on("touchstart", (evt) => {
+        $("#left, #right").on("touchstart", (evt: any) => {
             this.onTouchStart(evt);
         });
 
-        $("#left, #right").on("touchmove", (evt) => {
+        $("#left, #right").on("touchmove", (evt: any) => {
             this.onTouchMove(evt);
         });
 
-        $("#left, #right").on("touchend", (evt) => {
+        $("#left, #right").on("touchend", (evt: any) => {
             this.onTouchEnd(evt);
         });
 
@@ -172,9 +195,9 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {boolean} offline
+     * @param offline Whether the app is in offline mode.
      */
-    async onOfflineModeChanged(offline) {
+    async onOfflineModeChanged(offline: boolean) {
         console.log('onOfflineModeChanged', offline);
 
         if (!offline && this.book) {
@@ -188,7 +211,7 @@ class ReaderClass extends AppCommon {
                     cfi: currentCfi, timestamp: String(new Date().getTime()) });
             } catch (e) {
                 const err = /** @type {HttpError} */(e);
-                if (err.status == 401) {
+                if ((err as any).status == 401) {
                     window.location.href = "index.html";
                 }
             }
@@ -242,14 +265,14 @@ class ReaderClass extends AppCommon {
 
                 console.error(err);
 
-                $(".loading-message").html(`Unable to load book info.<br/><small>${this.escapeHtml((String)(err.responseText))}</small>`);
+                $(".loading-message").html(`Unable to load book info.<br/><small>${this.escapeHtml((String)((err as any).responseText))}</small>`);
                 return;
             }
         }
 
         console.log('trying to load book...');
 
-        let book_data = await localforage.getItem(this.cacheId("book"));
+        let book_data = await localforage.getItem(this.cacheId("book")) as Blob;
 
         if (!book_data) {
             console.log("local data not found, loading from network...");
@@ -291,7 +314,7 @@ class ReaderClass extends AppCommon {
         fileReader.readAsArrayBuffer(book_data);
     }
 
-    async openBookData(book_data) {
+    async openBookData(book_data: any) {
         //this.book = new ePub.Book();
 
         try {
@@ -329,7 +352,6 @@ class ReaderClass extends AppCommon {
         const enable_hyphens = await localforage.getItem("epube.enable-hyphens");
 
         if (enable_hyphens) {
-            /* global hyphenationPatternsEnUs, hyphenationPatternsRu, createHyphenator */
             this.hyphenate.en = createHyphenator(hyphenationPatternsEnUs, { html: true });
             this.hyphenate.ru = createHyphenator(hyphenationPatternsRu, { html: true });
         }
@@ -347,10 +369,10 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Book} book
+     * @param book The ePub book whose info should be displayed.
      */
-    async showBookInfo(book) {
-        const bookinfo = await localforage.getItem(this.cacheId());
+    async showBookInfo(book: ePub.Book) {
+        const bookinfo = await localforage.getItem(this.cacheId()) as BookInfo;
 
         let title;
         let author;
@@ -378,10 +400,10 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Book} book
+     * @param book The ePub book whose locations should be loaded.
      */
-    async loadLocations(book) {
-        let locations = await localforage.getItem(this.cacheId("locations"));
+    async loadLocations(book: ePub.Book) {
+        let locations = await localforage.getItem(this.cacheId("locations")) as string[];
 
         // legacy format is array of objects {cfi: ..., page: ...}
         if (locations && typeof locations[0] == "string") {
@@ -433,7 +455,7 @@ class ReaderClass extends AppCommon {
 
         let generate_queue_max = 0;
 
-        locations = await book.locations.generate(100, (queue) => {
+        locations = await book.locations.generate(100, (queue: any) => {
             if (!generate_queue_max)
                 generate_queue_max = queue.length();
 
@@ -456,19 +478,19 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Book} book
-     * @param {ePub.Rendition} rendition
+     * @param book The ePub book instance.
+     * @param rendition The epub.js rendition to hook into.
      */
-    initRenditionHooks(book, rendition) {
+    initRenditionHooks(book: ePub.Book, rendition: ePub.Rendition) {
         console.log('initRenditionHooks');
 
-        book.spine.hooks.content.register((doc/*, section */) => {
+        book.spine.hooks.content.register((doc: any/*, section */) => {
             this.cleanupEmbeddedStyles(doc);
         });
 
-        rendition.hooks.content.register(async (contents) => {
+        rendition.hooks.content.register(async (contents: any) => {
 
-            contents.on("linkClicked", (href) => {
+            contents.on("linkClicked", (href: any) => {
                 console.log('linkClicked', href);
 
                 this.blockLastReadUpdate();
@@ -484,7 +506,7 @@ class ReaderClass extends AppCommon {
                 }
             });
 
-            contents.on("selected", async (cfiRange) => {
+            contents.on("selected", async (cfiRange: any) => {
                 if (this.isOnline()) {
                     const range = await book.getRange(cfiRange);
 
@@ -518,7 +540,7 @@ class ReaderClass extends AppCommon {
                 .append($("<style type='text/css'>")
                     .text(this.loader._res_data[base_url + 'dist/reader_iframe.min.css']));
 
-            const theme = await localforage.getItem("epube.theme") || 'default';
+            const theme = (await localforage.getItem("epube.theme")) || 'default';
 
             $(contents.document).find("body")
                 .attr("class", typeof EpubeApp != "undefined" ? "is-epube-app" : "")
@@ -526,7 +548,7 @@ class ReaderClass extends AppCommon {
 
             console.log('contents', contents);
 
-            $(contents.window).on("click tap", (evt) => {
+            $(contents.window).on("click tap", (evt: any) => {
                 if (evt.button == 0) {
                     if ($(".modal").is(":visible"))
                         return;
@@ -538,7 +560,7 @@ class ReaderClass extends AppCommon {
                 }
             });
 
-            $(contents.window).on("wheel", async (evt) => {
+            $(contents.window).on("wheel", async (evt: any) => {
                 if (await localforage.getItem("epube.enable-wheel")) {
                     if ((evt.originalEvent?.deltaY ?? 0) > 0) {
                         this.nextPage();
@@ -549,7 +571,7 @@ class ReaderClass extends AppCommon {
             });
         });
 
-        rendition.on("keyup", (e) => {
+        rendition.on("keyup", (e: any) => {
             this.hotkeyHandler(e);
         });
 
@@ -560,56 +582,47 @@ class ReaderClass extends AppCommon {
             this.open_last_read_when_displayed = true;
         });
 
-        rendition.on('rendered', async (/* section */) => {
-            console.log('rendition rendered');
-
-            this.applyTheme();
-            this.resizeSideColumns();
-
-            try {
-                const location = rendition.currentLocation();
-
-                if (location.start) {
-                    const cur_href = book.canonical(location.start.href);
-                    let toc_entry = {};
-
-                    $.each(this.flattenToc(book), function(i, r) {
-
-                        if (book.spine.get(r.href).canonical == cur_href) {
-                            toc_entry = r;
-                            return;
-                        }
-                    });
-
-                    if (toc_entry && toc_entry.label)
-                        $(".chapter_title").text(this.escapeHtml(toc_entry.label.trim()) + " | ");
-
-                    this.generateTocBar(book, this.flattenToc(book));
+        rendition.on('rendered', async ( /* section */) => {
+    console.log('rendition rendered');
+    this.applyTheme();
+    this.resizeSideColumns();
+    try {
+        const location = rendition.currentLocation();
+        if (location.start) {
+            const cur_href = book.canonical(location.start.href);
+            let toc_entry = {};
+            $.each(this.flattenToc(book), function (i: any, r: any) {
+                if (book.spine.get(r.href).canonical == cur_href) {
+                    toc_entry = r;
+                    return;
                 }
-
-            } catch (e) {
-                console.warn(e);
-            }
-
-            if (this.open_last_read_when_displayed) {
-                this.open_last_read_when_displayed = false;
-
-                await this.openLastRead();
-            }
-        });
+            });
+            if (toc_entry && (toc_entry as any).label)
+                $(".chapter_title").text(this.escapeHtml((toc_entry as any).label.trim()) + " | ");
+            this.generateTocBar(book, this.flattenToc(book));
+        }
+    }
+    catch (e) {
+        console.warn(e);
+    }
+    if (this.open_last_read_when_displayed) {
+        this.open_last_read_when_displayed = false;
+        await this.openLastRead();
+    }
+});
 
         // this seems to be called a lot more than rendered
         rendition.on('displayed', function(/*chapter*/) {
             console.log('rendition displayed');
         });
 
-        rendition.on('relocated', (/** @type {ePub.Location} */ location) => this.onRelocated(book, location));
+        rendition.on('relocated', (/** @type {ePub.Location} */ location: any) => this.onRelocated(book, location));
     }
 
     initModals() {
         $('#settings-modal').on('shown.bs.modal', async () => {
 
-            const last_read = await localforage.getItem(this.cacheId("lastread"));
+            const last_read = await localforage.getItem(this.cacheId("lastread")) as LastRead;
 
             if (last_read && last_read.cfi) {
                 $(".lastread_input")
@@ -655,32 +668,32 @@ class ReaderClass extends AppCommon {
 
             $(".font_family")
                 .off("change")
-                .on("change", (evt) => {
+                .on("change", (evt: any) => {
                     this.onFontChanged(evt.target);
                 });
 
             $(".font_size")
                 .off("change")
-                .on("change", (evt) => {
+                .on("change", (evt: any) => {
                     this.onTextSizeChanged(evt.target);
                 });
 
             $(".line_height")
                 .off("change")
-                .on("change", (evt) => {
+                .on("change", (evt: any) => {
                     this.onLineHeightChanged(evt.target);
                 });
 
             $(".theme_name")
                 .off("change")
-                .on("change", (evt) => {
+                .on("change", (evt: any) => {
                     this.onThemeChanged(evt.target);
                 });
 
             $(".enable_hyphens_checkbox")
                 .attr("checked", await localforage.getItem("epube.enable-hyphens"))
                 .off("click")
-                .on("click", (evt) => {
+                .on("click", (evt: any) => {
                     localforage.setItem("epube.enable-hyphens", evt.target.checked);
 
                     if (confirm("Toggling hyphens requires page reload. Reload now?")) {
@@ -691,7 +704,7 @@ class ReaderClass extends AppCommon {
             $(".enable_wheel_checkbox")
                 .attr("checked", await localforage.getItem("epube.enable-wheel"))
                 .off("click")
-                .on("click", (evt) => {
+                .on("click", (evt: any) => {
                     localforage.setItem("epube.enable-wheel", evt.target.checked);
                 });
 
@@ -701,7 +714,7 @@ class ReaderClass extends AppCommon {
                 $(".keep_ui_checkbox")
                 .attr("checked", await localforage.getItem("epube.keep-ui-visible"))
                 .off("click")
-                .on("click", (evt) => {
+                .on("click", (evt: any) => {
                     localforage.setItem("epube.keep-ui-visible", evt.target.checked);
                 });
             }
@@ -710,8 +723,8 @@ class ReaderClass extends AppCommon {
                 (${this.isOnline() ? `<span class='text-success'>Online</span>` : `<span class='text-danger'>Offline</span>`})
                 `);
 
-            $(".font_family").val(await localforage.getItem("epube.fontFamily") || DEFAULT_FONT_FAMILY);
-            $(".theme_name").val(await localforage.getItem("epube.theme") || 'default');
+            $(".font_family").val((await localforage.getItem("epube.fontFamily")) || DEFAULT_FONT_FAMILY);
+            $(".theme_name").val((await localforage.getItem("epube.theme")) || 'default');
 
             const zoom = $(".font_size").html("");
 
@@ -720,7 +733,7 @@ class ReaderClass extends AppCommon {
                 zoom.append(opt);
             }
 
-            zoom.val(await localforage.getItem("epube.fontSize") || DEFAULT_FONT_SIZE);
+            zoom.val((await localforage.getItem("epube.fontSize")) || DEFAULT_FONT_SIZE);
 
             const line_height = $(".line_height").html("");
 
@@ -729,17 +742,17 @@ class ReaderClass extends AppCommon {
                 line_height.append(opt);
             }
 
-            line_height.val(await localforage.getItem("epube.lineHeight") || DEFAULT_LINE_HEIGHT);
+            line_height.val((await localforage.getItem("epube.lineHeight")) || DEFAULT_LINE_HEIGHT);
 
         });
 
         $('#dict-modal').on('shown.bs.modal', () => {
             $(".dict_query")
                 .off("keyup")
-                .on("keyup", (evt) => {
+                .on("keyup", (evt: any) => {
                     if (evt.which === 13) {
                         evt.preventDefault();
-                        this.lookupWord(null, null, '.dict_query');
+                        this.lookupWord('', null, '.dict_query');
                     }
                 });
 
@@ -755,16 +768,16 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Book} book
+     * @param book The ePub book whose TOC should be initialized.
      */
-    initToc(book) {
+    initToc(book: ePub.Book) {
         const _reader = this;
 
-        function toc_loc_msg(href) {
+        function toc_loc_msg(href: any) {
             try {
                 const cfiBase = book.spine.get(href).cfiBase;
 
-                const loc = book.locations._locations.find(function(k) {
+                const loc = book.locations._locations.find(function(k: any) {
                     return k.indexOf(cfiBase) != -1
                 });
 
@@ -779,11 +792,11 @@ class ReaderClass extends AppCommon {
         }
 
         /**
-         * @param {ePub.NavItem} row
-         * @param {JQuery<HTMLElement>} list
-         * @param {number} nest
+         * @param row The TOC navigation item to process.
+         * @param list The jQuery element containing the TOC sublist.
+         * @param nest Current nesting depth (max 3).
          */
-        function process_toc_sublist(row, list, nest) {
+        function process_toc_sublist(row: ePub.NavItem, list: JQuery<HTMLElement>, nest: number) {
 
             if (nest == 3) return false;
 
@@ -791,7 +804,7 @@ class ReaderClass extends AppCommon {
 
                 const sublist = $("<ul class='toc_sublist list-unstyled'>");
 
-                $.each(row.subitems, function(i, row) {
+                $.each(row.subitems, function(i: any, row: any) {
 
                     const a = $("<a>")
                         .attr('href', '#')
@@ -818,7 +831,7 @@ class ReaderClass extends AppCommon {
             const list = $(".toc_list");
             list.html("");
 
-            $.each(toc, function(i, row) {
+            $.each(toc, function(i: any, row: any) {
 
                 // if anything fails here the toc entry is likely useless anyway (i.e. no cfi)
                 try {
@@ -844,12 +857,11 @@ class ReaderClass extends AppCommon {
 
                 list.html("");
 
-                $.each(book.spine.items, function (i, row) {
+                $.each(book.spine.items, function (i: any, row: any) {
 
                     const a = $("<a>")
                         .attr('href', '#')
                         .attr('title', row.url)
-                        // @ts-ignore
                         .html(`Section ${i+1}`)
                         .attr('data-href', row.href)
                         .on('click', () => {
@@ -866,12 +878,11 @@ class ReaderClass extends AppCommon {
 
     /* embedded styles may conflict with our font sizes, etc */
     /**
-     * @param {Document} doc
+     * @param doc The Document to clean up embedded styles from.
      */
-    cleanupEmbeddedStyles(doc) {
+    cleanupEmbeddedStyles(doc: Document) {
         $(doc).find("p")
-                // @ts-ignore
-                .filter((i, e) => (($(e).text().length >= MIN_LENGTH_TO_JUSTIFY) ? e : null))
+                .filter((i, e: any) => (($(e).text().length >= MIN_LENGTH_TO_JUSTIFY) ? e : null))
                     .css("text-align", "justify");
 
         $(doc).find("html")
@@ -901,20 +912,20 @@ class ReaderClass extends AppCommon {
             .css("background", "")
             .css("background-color", "");
 
-        if (typeof this.hyphenate.en != "undefined") {
+        if (this.hyphenate?.en) {
             $(doc).find('p, div').each((i, elem) => {
                 const p = $(elem);
 
-                p.html(this.hyphenate.en(p.html()));
-                p.html(this.hyphenate.ru(p.html()));
+                p.html(this.hyphenate.en(p.html()) as string);
+                p.html(this.hyphenate.ru(p.html()) as string);
             });
         }
     }
 
     /**
-     * @param {string} base_url
+     * @param base_url The base URL for resolving font paths.
      */
-    generateFontsCss(base_url) {
+    generateFontsCss(base_url: string) {
         return `
             /** Calibri */
 
@@ -1089,16 +1100,16 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.NavItem} entry
-     * @param {number} nest
+     * @param entry The TOC entry whose sub-items should be flattened.
+     * @param nest Current nesting depth (max 3).
      */
-    flattenTocSubItems(entry, nest) {
-        let rv = [];
+    flattenTocSubItems(entry: ePub.NavItem, nest: number) {
+        let rv: any = [];
 
         if (nest == 3) return false;
 
         if (entry.subitems) {
-            $.each(entry.subitems, (i, r) => {
+            $.each(entry.subitems, (i: any, r: any) => {
                 r._nest = nest;
 
                 rv.push(r);
@@ -1110,18 +1121,17 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param { ePub.Book } book
-     *
-     * @returns { ePub.NavItem[] }
+     * Flattens the book's TOC into a single array of navigation items.
+     * @param book The ePub book whose TOC should be flattened.
+     * @returns An array of all TOC entries including nested sub-items.
      */
-    flattenToc(book) {
+    flattenToc(book: ePub.Book): ePub.NavItem[] {
         if (this._flattened_toc) {
             return this._flattened_toc;
         } else {
-            let rv = [];
+            let rv: any = [];
 
-            $.each(book.navigation.toc, (i, r) => {
-                // @ts-ignore
+            $.each(book.navigation.toc, (i: any, r: any) => {
                 r._nest = 0;
 
                 rv.push(r);
@@ -1135,17 +1145,17 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param { ePub.Book } book
-     * @param { any[] } toc
+     * @param book The ePub book whose TOC bar should be generated.
+     * @param toc Array of TOC entries to render in the bar.
      */
-    generateTocBar(book, toc) {
+    generateTocBar(book: ePub.Book, toc: any[]) {
         $(".spacer")
             .html("");
 
-        $.each(toc, function(i, te) {
+        $.each(toc, function(i: any, te: any) {
             try {
                 const cfiBase = book.spine.get(te.href).cfiBase;
-                const loc = book.locations._locations.find(function(k) {
+                const loc = book.locations._locations.find(function(k: any) {
                     return k.indexOf(cfiBase) != -1
                 });
 
@@ -1173,10 +1183,10 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Book} book
-     * @param {ePub.Location} location
+     * @param book The ePub book instance.
+     * @param location The current reading location to position the TOC bar at.
      */
-    updateTocBarPosition(book, location) {
+    updateTocBarPosition(book: ePub.Book, location: ePub.Location) {
         const cur_pct = Math.round(location.start.location / book.locations.length() * 100);
 
         $(".toc-bar-entry.current-position")
@@ -1206,7 +1216,7 @@ class ReaderClass extends AppCommon {
                 }
             });
 
-        let theme = await localforage.getItem("epube.theme") || "default";
+        let theme = (await localforage.getItem("epube.theme")) || "default";
 
         console.log('called for theme', theme);
 
@@ -1251,7 +1261,7 @@ class ReaderClass extends AppCommon {
         }
 
         if (this.book && this.book.rendition)
-            this.book.rendition.getContents().forEach((rendition) => {
+            this.book.rendition.getContents().forEach((rendition: any) => {
                 console.log(`applying styles and theme ${theme} to `, rendition);
 
                 rendition.css("font-size", fontSize);
@@ -1266,9 +1276,9 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {JQuery.KeyUpEvent<Document, undefined, Document, Document>} e
+     * @param e The keyboard up event to handle.
      */
-    hotkeyHandler(e) {
+    hotkeyHandler(e: JQuery.KeyUpEvent<Document, undefined, Document, Document>) {
         try {
             //console.log('K3:' + e.which, e);
 
@@ -1301,7 +1311,7 @@ class ReaderClass extends AppCommon {
         let width = $("#reader").position().left;
 
         if (this.book && this.book.rendition)
-            this.book.rendition.getContents().forEach((rendition) => {
+            this.book.rendition.getContents().forEach((rendition: any) => {
                 const body = rendition.document.querySelector('body');
 
                 if (body)
@@ -1358,15 +1368,18 @@ class ReaderClass extends AppCommon {
         }
     }
 
-    /** @param {string} [suffix] */
-    cacheId(suffix) {
+    /**
+     * Get the cache key for this book, optionally with a suffix.
+     * @param suffix Optional suffix to append to the cache key.
+     */
+    cacheId(suffix?: string): string {
         return "epube-book." + this.urlParam("b") + (suffix ? "." + suffix : "");
     }
 
     /**
-     * @param {boolean} show
+     * @param show Whether to show (true) or hide (false) the UI.
      */
-    showUI(show) {
+    showUI(show: boolean) {
         if (show)
             $(".header,.footer").fadeIn();
         else
@@ -1380,9 +1393,10 @@ class ReaderClass extends AppCommon {
             $(".header,.footer").fadeIn();
     }
 
-    async lookupWord(word, callback, elem) {
+    /** @param [elem=null] jquery selector for the input element to use */
+    async lookupWord(word: string, callback: any, elem: string|null = null) {
         if (elem)
-            word = $(elem).val();
+            word = $(elem).val() as string;
 
         word = word.replace(/­/g, "");
 
@@ -1398,25 +1412,21 @@ class ReaderClass extends AppCommon {
 
             if (data.data) {
 
-                $(".dict_result").html(data.data.result.map((r) => this.escapeHtml(String(r))).join("<br/>"));
+                $(".dict_result").html(data.data.result.map((r: any) => this.escapeHtml(String(r))).join("<br/>"));
                 $(".dict_query").val(word);
 
                 if (callback) callback();
             }
         } catch (e) {
-            // @type {NetworkError}
-            const err = /** @type {HttpError} */(e);
+            const err = e as NetworkError;
 
             console.error(err);
 
-            $(".dict_result").html(`Network error while looking up word: ${this.escapeHtml((String)(err.responseText))}.`);
+            $(".dict_result").html(`Network error while looking up word: ${this.escapeHtml((String)((err as any).responseText))}.`);
         }
     }
 
-    /**
-     * @returns {Promise<void>}
-     */
-    async search() {
+    async search(): Promise<void> {
         const query = $(".search_input").val();
         const list = $(".search_results");
 
@@ -1428,7 +1438,7 @@ class ReaderClass extends AppCommon {
 
         try {
             const searchResults = await Promise.all(
-                this.book.spine.spineItems.map(async (item) => {
+                this.book.spine.spineItems.map(async (item: any) => {
                     try {
                         await item.load(this.book.load.bind(this.book));
                         const results = await item.find(`${query}`);
@@ -1441,7 +1451,7 @@ class ReaderClass extends AppCommon {
 
             list.html("");
 
-            searchResults.flat().forEach((row) => {
+            searchResults.flat().forEach((row: any) => {
                 console.log('sr', row);
 
                 const a = $("<a>")
@@ -1465,7 +1475,7 @@ class ReaderClass extends AppCommon {
             if (typeof EpubeApp != "undefined")
                 EpubeApp.showActionBar(false);
             else
-                localforage.getItem("epube.keep-ui-visible").then((keep) => {
+                localforage.getItem("epube.keep-ui-visible").then((keep: any) => {
                     if (!keep) this.showUI(false);
                 });
     }
@@ -1476,15 +1486,16 @@ class ReaderClass extends AppCommon {
         if (typeof EpubeApp != "undefined")
             EpubeApp.showActionBar(false);
         else
-            localforage.getItem("epube.keep-ui-visible").then((keep) => {
+            localforage.getItem("epube.keep-ui-visible").then((keep: any) => {
                 if (!keep) this.showUI(false);
             });
     }
 
     /**
-     * @param {HTMLElement} elem
+     * Navigate to the previously stored CFI location.
+     * @param elem The HTMLElement containing the data-location-cfi attribute.
      */
-    async openPrevious(elem) {
+    async openPrevious(elem: HTMLElement) {
         const cfi = $(elem).attr("data-location-cfi");
 
         if (cfi)
@@ -1509,10 +1520,11 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param { ePub.Book } book
-     * @param { ePub.Location } location
+     * Called when the reader's location is relocated (page turn, etc.).
+     * @param book The ePub book instance.
+     * @param location The new reading location.
      */
-    async onRelocated(book, location) {
+    async onRelocated(book: ePub.Book, location: ePub.Location) {
         // locations not generated yet
         if (book.locations.length() == 0)
             return;
@@ -1607,7 +1619,7 @@ class ReaderClass extends AppCommon {
 
         let location_found = false;
 
-        const lr_local = await localforage.getItem(this.cacheId("lastread")) || {};
+        const lr_local = ((await localforage.getItem(this.cacheId("lastread"))) || {}) as LastRead;
         console.log('got local lastread', lr_local);
 
         if (this.isOnline()) {
@@ -1650,16 +1662,16 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {?string} a
-     * @param {?string} b
+     * Calculate the delta (distance) between two CFI strings.
+     * Returns -1 if they cannot be compared or have different step counts/ids.
+     * @param a First CFI string (may be null).
+     * @param b Second CFI string (may be null).
      */
-    calculateCfiDelta(a, b) {
+    calculateCfiDelta(a: string | null, b: string | null) {
         if (!a || !b)
             return -1;
 
-        // @ts-ignore
         const acfi = new ePub.CFI(a);
-        // @ts-ignore
         const bcfi = new ePub.CFI(b);
 
         console.log('calculateCfiDelta', acfi, bcfi);
@@ -1688,10 +1700,11 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {ePub.Rendition} rendition
-     * @param {string} cfi
+     * Attempt to navigate to a CFI and verify the move was successful.
+     * @param rendition The ePub.js rendition to display on.
+     * @param cfi The target CFI string to navigate to.
      */
-    async moveToCfiVerify(rendition, cfi, attempts = 5, maxDelta = 5) {
+    async moveToCfiVerify(rendition: ePub.Rendition, cfi: string, attempts = 5, maxDelta = 5) {
         for (let att = 1; att < attempts; att++) {
             this.blockLastReadUpdate();
 
@@ -1726,40 +1739,44 @@ class ReaderClass extends AppCommon {
     }
 
     /**
-     * @param {HTMLElement} elem
+     * Apply the selected theme after a change.
+     * @param elem The HTMLElement containing the selected theme value.
      */
-    async onThemeChanged(elem) {
-        const theme = $(elem).val();
+    async onThemeChanged(elem: HTMLElement) {
+        const theme = $(elem).val() as string;
 
         await localforage.setItem("epube.theme", theme);
         this.applyTheme();
     }
 
     /**
-     * @param {HTMLElement} elem
+     * Apply the selected line height after a change.
+     * @param elem The HTMLElement containing the selected line height value.
      */
-    async onLineHeightChanged(elem) {
-        const height = $(elem).val();
+    async onLineHeightChanged(elem: HTMLElement) {
+        const height = $(elem).val() as string;
 
         await localforage.setItem("epube.lineHeight", height);
         this.applyTheme();
     }
 
     /**
-     * @param {HTMLElement} elem
+     * Apply the selected font size after a change.
+     * @param elem The HTMLElement containing the selected font size value.
      */
-    async onTextSizeChanged(elem) {
-        const size = $(elem).val();
+    async onTextSizeChanged(elem: HTMLElement) {
+        const size = $(elem).val() as string;
 
         await localforage.setItem("epube.fontSize", size);
         this.applyTheme();
     }
 
     /**
-     * @param {HTMLElement} elem
+     * Apply the selected font family after a change.
+     * @param elem The HTMLElement containing the selected font value.
      */
-    async onFontChanged(elem) {
-        const font = $(elem).val();
+    async onFontChanged(elem: HTMLElement) {
+        const font = $(elem).val() as string;
 
         await localforage.setItem("epube.fontFamily", font);
         this.applyTheme();
@@ -1770,10 +1787,18 @@ class ReaderLoader {
     _res_data = {};
 
     /**
-     * @param {ReaderClass} app
+     * Initialize the resource loader by reading cached assets.
+     * @param app The ReaderClass instance to use for cache operations.
      */
-    async init(app) {
+    async init(app: ReaderClass) {
         const cacheName = await app.getActiveCacheName();
+
+        if (!cacheName) {
+            console.error('failed to determine active cache name');
+
+            $(".loading-message").html("Failed to determine active cache name");
+            return;
+        }
 
         console.log('loader init for cache:', cacheName);
 
@@ -1787,7 +1812,7 @@ class ReaderLoader {
         const cache = await caches.open(cacheName);
         const cacheKeys = await cache.keys();
 
-        const promises = [];
+        const promises: Promise<void>[] = [];
         let loadFailed = false;
 
         for (const req of cacheKeys) {
