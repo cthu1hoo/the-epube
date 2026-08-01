@@ -122,8 +122,11 @@ async function buildApp() {
 	);
 
 	// Add fonts and images
-	MANIFEST_ASSETS.push(...globSync('lib/fonts/*'));
-	MANIFEST_ASSETS.push(...globSync('img/*.png'));
+    MANIFEST_ASSETS.push(...globSync('lib/fonts/*'));
+    MANIFEST_ASSETS.push(...globSync('img/*.png'));
+
+    // Add bootstrap fonts
+    MANIFEST_ASSETS.push(...globSync('lib/bootstrap/v3/fonts/*'));
 
 	// deduplicate
 	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
