@@ -139,7 +139,7 @@ sw.addEventListener('fetch', (event) => {
             catch (err) {
                 // i.e. read.html?id=1234&b=1234
                 if (url.pathname.includes("read.html")) {
-                    return caches.match("/read.html");
+                    return caches.match("/read.html", { ignoreSearch: true });
                 }
                 else {
                     return caches.match('/offline.html');
