@@ -36,8 +36,31 @@ rm -f /tmp/error.log && mkfifo /tmp/error.log
 
 (tail -q -f /tmp/error.log >> /proc/1/fd/2) &
 
-if ! php${PHP_SUFFIX} $DST_DIR/update.php --user-list | grep -q "$EPUBE_ADMIN_USER"; then
-	php${PHP_SUFFIX} $DST_DIR/update.php --user-add "$EPUBE_ADMIN_USER:$EPUBE_ADMIN_PASS"
+# --- Bootstrap admin account -------------------------------------------------
+# If the configured admin user does not exist yet, create it. When no password
+# is supplied via EPUBE_ADMIN_PASS, generate a random one and print it to the
+# container log exactly once. No static credentials ship in the image.
+generate_password() {
+	local pass=""
+	while [ ${#pass} -lt 24 ]; do
+		pass="${pass}$(head -c 128 /dev/urandom | tr -dc 'A-Za-z0-9')"
+	done
+	printf '%s' "${pass:0:24}"
+}
+
+php${PHP_SUFFIX} "$DST_DIR/update.php" --user-list > /tmp/epube_users.txt
+
+if ! grep -q "^.*\. *${EPUBE_ADMIN_USER}\$" /tmp/epube_users.txt; then
+	if [ -n "$EPUBE_ADMIN_PASS" ]; then
+		printf 'Creating admin user "%s" with password from environment.\n' "$EPUBE_ADMIN_USER"
+	else
+		EPUBE_ADMIN_PASS="$(generate_password)"
+		printf 'Creating admin user "%s" with generated password: %s\n' "$EPUBE_ADMIN_USER" "$EPUBE_ADMIN_PASS"
+		printf 'Store it now — it will not be shown again.\n'
+	fi
+	php${PHP_SUFFIX} "$DST_DIR/update.php" --user-add="${EPUBE_ADMIN_USER}:${EPUBE_ADMIN_PASS}"
 fi
+
+rm -f /tmp/epube_users.txt
 
 exec /usr/sbin/php-fpm${PHP_SUFFIX} --nodaemonize --force-stderr -R

@@ -63,8 +63,12 @@ RUN chmod 0755 ${SCRIPT_ROOT}/startup.sh
 ENV PHP_WORKER_MAX_CHILDREN=5
 ENV PHP_WORKER_MEMORY_LIMIT=256M
 
+# Admin bootstrap account. Only the *name* is baked in — never a password.
+# If the user does not exist at first boot, startup.sh creates it with a
+# randomly generated password, printed once to the container log.
+# Override the name with -e EPUBE_ADMIN_USER=..., or supply your own password
+# via -e EPUBE_ADMIN_PASS=... if you must.
 ENV EPUBE_ADMIN_USER="admin"
-ENV EPUBE_ADMIN_PASS="password"
 
 # EPUBE_XDEBUG_HOST defaults to host IP if unset
 ENV EPUBE_XDEBUG_ENABLED=""
