@@ -184,7 +184,9 @@ class AppClass extends AppCommon {
         console.log('cache version, current:', this.cacheVersion, 'worker:', await this.getActiveCacheVersion());
 
         // Read URL params for mode/query/offset
-        this.index_mode = this.urlParam("mode") || "";
+        // Whitelist known modes: never let an arbitrary URL value flow into
+        // generated hrefs or backend requests (DOM XSS hardening).
+        this.index_mode = this.urlParam("mode") === "favorites" ? "favorites" : "";
         this.index_query = this.urlParam("query") || "";
         const offsetParam = parseInt(this.urlParam("offset"));
         this.index_offset = isNaN(offsetParam) ? 0 : offsetParam;
