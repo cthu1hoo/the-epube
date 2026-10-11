@@ -6,15 +6,21 @@
     $session_name = Config::get(Config::SESSION_NAME);
     $session_expire = Config::get(Config::SESSION_LIFETIME);
 
-    if (Config::is_server_https())
-        ini_set("session.cookie_secure", "true");
-
     ini_set("session.name", "epube_sid");
     ini_set("session.use_only_cookies", "true");
     ini_set("session.gc_maxlifetime", $session_expire);
     ini_set("session.cookie_lifetime", "0");
 
-    session_set_cookie_params($session_expire);
+    // Array signature sets all attributes at once; the legacy scalar form
+    // silently reset secure/httponly to their defaults.
+    session_set_cookie_params([
+        'lifetime' => $session_expire,
+        'path' => '/',
+        'domain' => '',
+        'secure' => Config::is_server_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
 
     session_save_path(dirname(__DIR__) . "/sessions");
 
