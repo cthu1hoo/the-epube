@@ -6,7 +6,7 @@ class Response
     /** @var array<string, string> */
     private array $headers = [];
     private string $body = '';
-    private string $contentType = "text/json";
+    private string $contentType = "application/json";
 
     public function withStatus(int $code, string $reasonPhrase = ''): self
     {
@@ -49,6 +49,8 @@ class Response
 
         if (!$contentTypeFound)
             header("Content-type: {$this->contentType}");
+
+        header("X-Content-Type-Options: nosniff");
 
         http_response_code($this->status);
         echo $this->body;
