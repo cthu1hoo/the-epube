@@ -40,6 +40,8 @@ services:
     build:
       dockerfile: .docker/web-nginx/Dockerfile
       context: .
+    security_opt:
+      - apparmor=unconfined
     restart: unless-stopped
     env_file:
       - .env
