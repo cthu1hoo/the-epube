@@ -10,6 +10,10 @@
 #   5. Run PHPUnit integration tests
 #   6. Clean up everything
 #
+# PostgreSQL refuses to run as root, so pg_helper.sh drops the server process to
+# an unprivileged system user when this script is invoked as root (see
+# __EPUBE_PG_OS_USER). That is what makes this runner usable from a devcontainer.
+#
 # Usage:
 #   ./tests_integration/run.sh [--cleanup-only] [--keep-db] [phpunit args...]
 #
@@ -29,7 +33,9 @@ log() {
 
 export PG_PORT=55432
 export PHP_PORT1=9080
-export PHP_PORT2=9081
+# The development server forks this many workers, which is what lets a request
+# handler make an outgoing HTTP request back to the same server. Keep it above 1.
+export PHP_CLI_SERVER_WORKERS=4
 
 export PG_USER="epube_test"
 export PG_PASS="epube_test"
@@ -85,12 +91,6 @@ cleanup() {
 		wait "$PHP_SERVER1_PID" 2>/dev/null || true
 	fi
 
-	if [[ -n "${PHP_SERVER2_PID:-}" ]] && kill -0 "$PHP_SERVER2_PID" 2>/dev/null; then
-		log "Stopping PHP server 2 (pid $PHP_SERVER2_PID) ..."
-		kill "$PHP_SERVER2_PID" 2>/dev/null || true
-		wait "$PHP_SERVER2_PID" 2>/dev/null || true
-	fi
-
 	# Stop dict mock server
 	if [[ -n "${DICT_MOCK_PID:-}" ]] && kill -0 "$DICT_MOCK_PID" 2>/dev/null; then
 		log "Stopping dict mock server (pid $DICT_MOCK_PID) ..."
@@ -108,11 +108,9 @@ cleanup() {
 
 	# if [ $RC != 0 ]; then
 	# 	cat "$PROJECT_ROOT/tests_integration/php_server1.log"
-	# 	cat "$PROJECT_ROOT/tests_integration/php_server2.log"
 	# fi
 
 	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 	rm -f -- "$PROJECT_ROOT/tests_integration/dict_mock.log"
 
 }
@@ -139,22 +137,22 @@ log "  The Epube Integration Test Runner"
 log "═══════════════════════════════════════════════════════"
 log "PHP: $PHP_BIN"
 log "PG Port: $PG_PORT"
-log "PHP Server Port: $PHP_PORT1 / $PHP_PORT2"
+log "PHP Server Port: $PHP_PORT1 (workers: $PHP_CLI_SERVER_WORKERS)"
 log "PG Data Dir: ${PG_DATA_DIR:-<auto>}"
 log "───────────────────────────────────────────────────────"
 
 # Step 1: Initialize PostgreSQL
-log "Step 1/5: Initializing PostgreSQL ..."
+log "Step 1/6: Initializing PostgreSQL ..."
 "$PG_HELPER" init
 "$PG_HELPER" start
 
 # Step 2: Create database user and database
-log "Step 2/5: Creating database user and database ..."
+log "Step 2/6: Creating database user and database ..."
 "$PG_HELPER" create-user
 "$PG_HELPER" create-db
 
 # Step 3: Run schema migrations
-log "Step 3/5: Running schema migrations ..."
+log "Step 3/6: Running schema migrations ..."
 
 export EPUBE_BOOKS_DIR="$(pwd)/tests_integration/test_data/books"
 export EPUBE_CALIBRE_DB="${EPUBE_BOOKS_DIR}/metadata.db"
@@ -185,16 +183,27 @@ nohup "$PHP_BIN" "$SCRIPT_DIR/dict_mock_server.php" "$DICT_MOCK_PORT" \
 DICT_MOCK_PID=$!
 export EPUBE_DICT_SERVER="127.0.0.1:$DICT_MOCK_PORT"
 
-# Wait for dict mock server to be ready
-for i in $(seq 1 20); do
-	if nc -z 127.0.0.1 "$DICT_MOCK_PORT" 2>/dev/null; then
-		# Verify dict protocol banner
-		BANNER=$(echo "" | nc -w 1 127.0.0.1 "$DICT_MOCK_PORT" -vv | head -1)
+# Wait for dict mock server to be ready.
+# The banner probe uses PHP instead of nc(1), which is not installed in every
+# development container.
+dict_mock_ready() {
+	EPUBE_DICT_PROBE_PORT="$DICT_MOCK_PORT" "$PHP_BIN" -r '
+		$port = (int) getenv("EPUBE_DICT_PROBE_PORT");
+		$sock = @fsockopen("127.0.0.1", $port, $errno, $errstr, 1.0);
+		if (!$sock) {
+			exit(1);
+		}
+		stream_set_timeout($sock, 1);
+		$banner = trim((string) fgets($sock));
+		fclose($sock);
+		exit(strncmp($banner, "120", 3) === 0 ? 0 : 1);
+	'
+}
 
-		if [[ "$BANNER" == "120"* ]]; then
-			log "Dict mock server is ready on port $DICT_MOCK_PORT."
-			break
-		fi
+for i in $(seq 1 20); do
+	if dict_mock_ready; then
+		log "Dict mock server is ready on port $DICT_MOCK_PORT."
+		break
 	fi
 	if (( i == 20 )); then
 		log "Dict mock server did not start in time."
@@ -205,20 +214,15 @@ for i in $(seq 1 20); do
 done
 
 # Step 5: Start PHP development server
-log "Step 5/6: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
+log "Step 5/6: Starting PHP development server on port $PHP_PORT1 ..."
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
 	> "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!
 
-# Since it is single-threaded we need to run another one for mock outgoing requests
-nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT2" -t "$PROJECT_ROOT" \
-	> "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
-PHP_SERVER2_PID=$!
-
 # Wait for PHP server to be ready
-log "Waiting for PHP server 1 to start ..."
+log "Waiting for PHP server to start ..."
 for i in $(seq 1 30); do
 	if curl -fs "http://localhost:$PHP_PORT1/backend.php?op=healthz" >/dev/null 2>&1; then
 		log "PHP server is ready."
@@ -232,20 +236,6 @@ for i in $(seq 1 30); do
 	sleep 0.5
 done
 
-log "Waiting for PHP server 2 to start ..."
-for i in $(seq 1 30); do
-	if curl -fs "http://localhost:$PHP_PORT2/backend.php?op=healthz" >/dev/null 2>&1; then
-		log "PHP server is ready."
-		break
-	fi
-	if (( i == 30 )); then
-		log "PHP server did not start in time. Logs:"
-		cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
-		exit 1
-	fi
-	sleep 0.5
-done
-
 # curl -vsL "http://localhost:$PHP_PORT1/login.php?op=perform-login&user=test&password=test"
 # curl -vs "http://localhost:$PHP_PORT1/backend.php?op=healthz"
 
@@ -254,7 +244,7 @@ log "Step 6/6: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
 export API_URL="http://localhost:$PHP_PORT1/backend.php"
-export APP_URL="http://localhost:$PHP_PORT2"
+export APP_URL="http://localhost:$PHP_PORT1"
 
 # Run PHPUnit with the integration testsuite
 "$PHP_BIN" -d zend_extension=xdebug vendor/bin/phpunit \

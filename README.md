@@ -75,6 +75,24 @@ Note that `podman-compose` cannot parse that tag and loads
 `docker-compose.override.yml` automatically, so remove or rename the file if you
 use `podman-compose` without explicit `-f` arguments.
 
+Tests
+-----
+
+    npm run phpunit             # unit tests
+    npm run phpunit:integration # integration tests
+
+The integration runner starts a throwaway PostgreSQL cluster on port 55432 and a
+PHP development server on port 9080, so it needs PostgreSQL server binaries
+(`initdb`, `pg_ctl`) on the machine that runs it. The development server forks
+`PHP_CLI_SERVER_WORKERS=4` workers, which is what lets a request handler call
+back into the same server.
+
+PostgreSQL refuses to run as root, so when the runner is invoked as root it drops
+the server process to an unprivileged system user (`postgres` by default, override
+with `__EPUBE_PG_OS_USER`). This is what makes `npm run phpunit:integration` work
+inside a devcontainer; CI reaches the same result by switching to an unprivileged
+user before calling the runner.
+
 License
 -------
 
