@@ -18,6 +18,8 @@
 #   __EPUBE_PG_PASS        — database password (default: epube_test)
 #   __EPUBE_PG_DB          — database name (default: epube_test)
 #   __EPUBE_PG_BIN_DIR     — PostgreSQL bin directory (default: detected)
+#   __EPUBE_PG_OS_USER     — OS user the server process runs as (default: current
+#                            user, or "postgres" when running as root)
 #
 
 set -euo pipefail
@@ -31,6 +33,28 @@ log() {
 die() {
 	echo "ERROR: $*" >&2
 	exit 1
+}
+
+# PostgreSQL refuses to run as root (initdb and postgres both bail out). When
+# this script runs as root (e.g. inside a devcontainer) the server process is
+# dropped to an unprivileged system user, which also owns the data directory.
+PG_OS_USER="${__EPUBE_PG_OS_USER:-}"
+if [[ -z "$PG_OS_USER" ]]; then
+	if [[ "$(id -u)" == "0" ]]; then
+		PG_OS_USER="postgres"
+	else
+		PG_OS_USER="$(id -un)"
+	fi
+fi
+
+# Run a command as PG_OS_USER (a no-op wrapper when we already are that user,
+# which keeps the unprivileged CI path unchanged).
+as_pg() {
+	if [[ "$(id -un)" == "$PG_OS_USER" ]]; then
+		bash -c "$*"
+	else
+		su -s /bin/bash "$PG_OS_USER" -c "$*"
+	fi
 }
 
 wait_for_pg() {
@@ -53,8 +77,8 @@ PG_USER="${__EPUBE_PG_USER:-epube_test}"
 PG_PASS="${__EPUBE_PG_PASS:-epube_test}"
 PG_DB="${__EPUBE_PG_DB:-epube_test}"
 
-# Superuser for admin operations (created by initdb, matches OS user)
-PG_SUPERUSER="${__EPUBE_PG_SUPERUSER:-$(whoami)}"
+# Superuser for admin operations (created by initdb, matches the OS user initdb ran as)
+PG_SUPERUSER="${__EPUBE_PG_SUPERUSER:-$PG_OS_USER}"
 
 # Auto-detect PG bin directory
 if [[ -n "${__EPUBE_PG_BIN_DIR:-}" ]]; then
@@ -79,7 +103,7 @@ if [[ -n "${__EPUBE_PG_DATA_DIR:-}" ]]; then
 	PG_DATA_DIR="$__EPUBE_PG_DATA_DIR"
 else
 	# Use a deterministic name based on port so init/start/use all share the same dir
-	PG_DATA_DIR="/tmp/ttrss-pg-${PG_PORT}"
+	PG_DATA_DIR="/tmp/epube-pg-${PG_PORT}"
 fi
 
 PG_LOG_FILE="$PG_DATA_DIR/pg.log"
@@ -92,8 +116,14 @@ cmd_init() {
 		log "Data directory already initialized: $PG_DATA_DIR"
 		return 0
 	fi
-	log "Initializing PostgreSQL data directory: $PG_DATA_DIR"
-	"$PG_BIN_DIR"/initdb --auth=trust --auth-host=md5 --encoding=UTF8 -D "$PG_DATA_DIR" 2>&1 | tail -3
+	log "Initializing PostgreSQL data directory: $PG_DATA_DIR (as user $PG_OS_USER)"
+	rm -rf "$PG_DATA_DIR"
+	mkdir -p "$PG_DATA_DIR"
+	if [[ "$(id -u)" == "0" ]]; then
+		chown "$PG_OS_USER" "$PG_DATA_DIR"
+	fi
+	chmod 0700 "$PG_DATA_DIR"
+	as_pg "'$PG_BIN_DIR'/initdb --auth=trust --auth-host=md5 --encoding=UTF8 -D '$PG_DATA_DIR'" 2>&1 | tail -3
 	log "Data directory initialized."
 }
 
@@ -104,11 +134,7 @@ cmd_start() {
 	fi
 
 	log "Starting PostgreSQL on port $PG_PORT ..."
-	"$PG_BIN_DIR"/pg_ctl start \
-		-D "$PG_DATA_DIR" \
-		-l "$PG_LOG_FILE" \
-		-o "-c port=$PG_PORT -c unix_socket_directories=." \
-		-w
+	as_pg "'$PG_BIN_DIR'/pg_ctl start -D '$PG_DATA_DIR' -l '$PG_LOG_FILE' -o '-c port=$PG_PORT -c unix_socket_directories=$PG_DATA_DIR' -w"
 
 	# Trust all local connections (TCP and socket) for testing
 	cat > "$PG_DATA_DIR/pg_hba.conf" <<'HBA'
@@ -117,9 +143,12 @@ local   all             all                                     trust
 host    all             all             127.0.0.1/32            trust
 host    all             all             ::1/128                 trust
 HBA
+	if [[ "$(id -u)" == "0" ]]; then
+		chown "$PG_OS_USER" "$PG_DATA_DIR/pg_hba.conf"
+	fi
 
 	# Reload to pick up new pg_hba.conf
-	"$PG_BIN_DIR"/pg_ctl reload -D "$PG_DATA_DIR" -w
+	as_pg "'$PG_BIN_DIR'/pg_ctl reload -D '$PG_DATA_DIR' -w"
 
 	wait_for_pg 30
 	log "PostgreSQL started on port $PG_PORT."
@@ -132,7 +161,7 @@ cmd_stop() {
 	fi
 
 	log "Stopping PostgreSQL ..."
-	"$PG_BIN_DIR"/pg_ctl stop -D "$PG_DATA_DIR" -w 2>/dev/null || true
+	as_pg "'$PG_BIN_DIR'/pg_ctl stop -D '$PG_DATA_DIR' -m fast -w" 2>/dev/null || true
 	rm -f "$PG_PID_FILE"
 	log "PostgreSQL stopped."
 }
