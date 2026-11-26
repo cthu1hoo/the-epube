@@ -193,8 +193,14 @@ class Config {
 
         $errors = [];
 
-        if (function_exists('posix_getuid') && posix_getuid() == 0) {
-            array_push($errors, "Please don't run this script as root.");
+        /* Running as the container's only user is normal, and a devcontainer
+            shell is root by default. podman sets "container" in the environment,
+            so the warning is skipped there (don't run as root in production).
+        */
+        if (!getenv("container")) {
+            if (function_exists('posix_getuid') && posix_getuid() == 0) {
+                array_push($errors, "Please don't run this script as root.");
+            }
         }
 
         if (version_compare(PHP_VERSION, '7.1.0', '<')) {
