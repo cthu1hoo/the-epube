@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node build.js",
     "watch": "node build.js --watch",
+    "docker-build": "docker compose build --build-arg PROXY_REGISTRY=nexus.fakecake.org/docker.io/ --build-arg ALPINE_MIRROR=nexus.fakecake.org/repository --build-arg DEBIAN_MIRROR=https://nexus.fakecake.org/repository/debian",
     "dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml",
     "eslint": "npx eslint src",
     "autoload": "composer dump-autoload --optimize",
