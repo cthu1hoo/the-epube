@@ -140,12 +140,6 @@ class AppCommon {
         console.log("night mode changed to", is_night);
 
         document.documentElement.classList.toggle("theme-dark", is_night);
-
-        // Persist so the inline head snippet on each page can apply the
-        // theme before first paint (avoids a white flash on navigation).
-        try {
-            localStorage.setItem("epube.night", is_night ? "1" : "0");
-        } catch { /* private mode etc. */ }
     }
 
     /** htmlspecialchars()-alike for headlines data-content attribute. */
