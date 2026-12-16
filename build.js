@@ -37,6 +37,7 @@ const LIB_FILES = [
 
 // top level files
 const LESS_FILES = [
+	"css/bootstrap.less",
 	"css/app.less",
 	"css/reader_iframe.less"
 ]
@@ -53,6 +54,7 @@ const CACHE_ASSETS = [
   'dist/app-libs.min.js',
   'dist/app.min.js',
   'dist/app.min.css',
+  'dist/bootstrap.min.css',
   'dist/reader_iframe.min.css',
   'manifest.json',
   'worker.js',

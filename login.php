@@ -12,8 +12,7 @@
 <html>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link href="lib/bootstrap/v3/css/bootstrap.min.css" rel="stylesheet" media="screen">
-        <link id="theme_css" href="lib/bootstrap/v3/css/theme-dark.min.css" rel="stylesheet" media="screen">
+        <link href="dist/bootstrap.min.css" rel="stylesheet" media="screen">
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
         <script src="dist/app-libs.min.js"></script>
         <title>The Epube</title>
@@ -26,8 +25,7 @@
             function apply_night_mode(is_night) {
                 console.log("night mode changed to", is_night);
 
-                $("#theme_css").attr("href",
-                    "lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
+                document.documentElement.classList.toggle("theme-dark", is_night);
             }
 
             if (window.matchMedia) {
