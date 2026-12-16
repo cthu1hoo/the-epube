@@ -57,6 +57,7 @@ const CACHE_ASSETS = [
   'dist/bootstrap.min.css',
   'dist/reader_iframe.min.css',
   'manifest.json',
+  'dist/night-mode.js',
   'worker.js',
   'offline.html',
   'read.html',
@@ -99,6 +100,10 @@ async function buildApp() {
 	});
 
 	console.log('creating timestamped js files...');
+
+	// night-mode.js is a plain static source file, not a build output;
+	// copy it into dist so it gets a versioned copy like the rest.
+	copyFileSync('js/night-mode.js', 'dist/night-mode.js');
 
 	// remove stale timestamped files from previous builds
 	const oldVersioned = globSync('dist/*_v[0-9]*');

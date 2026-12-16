@@ -13,24 +13,9 @@
 <link rel="shortcut icon" type="image/png" href="img/favicon.png" />
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="dist/night-mode.js"></script>
 <script type="text/javascript">
     'use strict';
-
-    function apply_night_mode(is_night) {
-        console.log("night mode changed to", is_night);
-
-        document.documentElement.classList.toggle("theme-dark", is_night);
-    }
-
-    if (window.matchMedia) {
-        const mql = window.matchMedia('(prefers-color-scheme: dark)');
-
-        mql.addEventListener("change", () => {
-            apply_night_mode(mql.matches);
-        });
-
-        apply_night_mode(mql.matches);
-    }
 
     const App = new AppClass();
 
