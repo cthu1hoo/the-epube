@@ -156,13 +156,25 @@ html.theme-dark {
       border-color : #444;
    }
 
-   img {
-      filter: invert(1) contrast(0.73);
-      transition : filter linear 0.1s;
+   // Library pager: gray buttons, lighter than the page background.
+   .pager li > a {
+      background-color : #333;
+      border-color : #555;
+      color : var(--app-fg);
+
+      &:hover, &:focus {
+         background-color : #3a3a3a;
+         border-color : #666;
+         color : #fff;
+      }
    }
 
-   img:hover {
-      filter : none;
+   .pager .disabled > a,
+   .pager .disabled > a:hover,
+   .pager .disabled > a:focus {
+      background-color : #2b2b2b;
+      border-color : #444;
+      color : #777;
    }
 }
 
