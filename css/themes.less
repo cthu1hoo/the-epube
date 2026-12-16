@@ -157,16 +157,18 @@ html.theme-dark {
    }
 
    // Library pager: gray buttons, lighter than the page background.
-   .pager li > a {
+   .pager li > a,
+   .pager li > span {
       background-color : #333;
       border-color : #555;
       color : var(--app-fg);
+   }
 
-      &:hover, &:focus {
-         background-color : #3a3a3a;
-         border-color : #666;
-         color : #fff;
-      }
+   .pager li > a:hover,
+   .pager li > a:focus {
+      background-color : #3a3a3a;
+      border-color : #666;
+      color : #fff;
    }
 
    .pager .disabled > a,
