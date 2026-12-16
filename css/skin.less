@@ -1,0 +1,90 @@
+// Modern skin: component-level overrides applied on top of the compiled
+// bootstrap core (via css/bootstrap.less) and the legacy theme stylesheets.
+// Loaded through app.less, so it also beats bootstrap-theme.min.css /
+// theme-dark.min.css on equal specificity.
+@import "../lib/bootstrap/v3/less/variables.less";
+@import "theme-vars.less";
+
+// Kill the 2013 gradient/shadow/text-shadow treatment on buttons.
+.btn {
+    background-image: none;
+    text-shadow: none;
+    box-shadow: none;
+    border-radius: @btn-border-radius-base;
+    transition: background-color .15s ease-in-out, border-color .15s ease-in-out,
+        color .15s ease-in-out;
+}
+
+.btn-lg { border-radius: @btn-border-radius-large; }
+.btn-sm, .btn-xs { border-radius: @btn-border-radius-small; }
+
+.btn-default {
+    background-color: #fff;
+    border-color: #ccc;
+
+    &:hover, &:focus {
+        background-color: #f5f5f5;
+        border-color: #ccc;
+    }
+}
+
+.btn-primary {
+    border-color: @brand-primary;
+
+    &:hover, &:focus {
+        background-color: darken(@brand-primary, 8%);
+        border-color: darken(@brand-primary, 8%);
+    }
+}
+
+// Flat navbar: drop the theme's inset shadow and gradient.
+.navbar-default {
+    border-bottom: 1px solid @navbar-default-border;
+    box-shadow: none;
+
+    .navbar-nav > .open > a,
+    .navbar-nav > .active > a {
+        box-shadow: none;
+    }
+}
+
+// Panels: softer shadow, no gradient headings.
+.panel {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+
+.panel-default > .panel-heading,
+.panel-primary > .panel-heading {
+    background-image: none;
+}
+
+// Forms: brand-colored focus ring instead of the old glow.
+.form-control {
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+
+    &:focus {
+        border-color: @brand-primary;
+        box-shadow: 0 0 0 3px fade(@brand-primary, 15%);
+    }
+}
+
+// Dropdowns: flat hover.
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus {
+    background-image: none;
+    background-color: #f5f5f5;
+}
+
+// Alert/thumbnail/well shadows: soften.
+.thumbnail, .img-thumbnail, .well {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.well {
+    background-image: none;
+}
+
+// Typography: antialiasing for the system stack.
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}

@@ -1220,9 +1220,13 @@ class ReaderClass extends AppCommon {
 
         console.log('called for theme', theme);
 
-        if (theme == "default" && typeof EpubeApp != "undefined")
-            if (EpubeApp.isNightMode())
-                theme = "night";
+        // Night mode: passed in from the parent page via URL param (the reader
+        // is a separate document and can't see the parent's html.theme-dark
+        // class); EpubeApp.isNightMode() kept as fallback for the wrapper.
+        const nightParam = this.urlParam("night") === "1";
+
+        if (theme == "default" && (nightParam || (typeof EpubeApp != "undefined" && EpubeApp.isNightMode())))
+            theme = "night";
 
         console.log('setting main UI theme', theme);
 
