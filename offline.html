@@ -10,7 +10,7 @@
 	  try { n = localStorage.getItem("epube.night"); } catch(e) {}
 	  if (n === null && window.matchMedia)
 	      n = matchMedia("(prefers-color-scheme: dark)").matches ? "1" : "0";
-	  if (n === "1") document.documentElement.classList.add("theme-dark");
+	  document.documentElement.classList.toggle("theme-dark", n === "1");
 	})();
 	</script>
 	<link href="dist/bootstrap.min.css" rel="stylesheet" media="screen">

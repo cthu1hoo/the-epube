@@ -8,6 +8,10 @@
 	(function(){
 	  var n = /[?&]night=1\b/.test(location.search) ? "1"
 	          : /[?&]night=0\b/.test(location.search) ? "0" : null;
+	  if (n !== null) {
+	      // Persist the explicit choice so later navigations keep it.
+	      try { localStorage.setItem("epube.night", n); } catch(e) {}
+	  }
 	  if (n === null) {
 	      try { n = localStorage.getItem("epube.night"); } catch(e) {}
 	  }
