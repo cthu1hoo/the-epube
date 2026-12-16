@@ -139,8 +139,7 @@ class AppCommon {
     applyNightMode(is_night: boolean): void {
         console.log("night mode changed to", is_night);
 
-        $("#theme_css").attr("href",
-            "lib/bootstrap/v3/css/" + (is_night ? "theme-dark.min.css" : "bootstrap-theme.min.css"));
+        document.documentElement.classList.toggle("theme-dark", is_night);
     }
 
     /** htmlspecialchars()-alike for headlines data-content attribute. */
@@ -686,7 +685,7 @@ class AppClass extends AppCommon {
         const authorUrl = opts.authorUrl ?? "?" + new URLSearchParams({"query": book.author_sort, "mode": this.index_mode}).toString();
         const seriesUrl = opts.seriesUrl ?? "?" + new URLSearchParams({"query": book.series_name, "mode": this.index_mode}).toString();
 
-        const readUrl = `read.html?id=${book.epub_id}&b=${book.id}&rt=${this.index_mode}`;
+        const readUrl = `read.html?id=${book.epub_id}&b=${book.id}&rt=${this.index_mode}&night=${document.documentElement.classList.contains("theme-dark") ? 1 : 0}`;
 
         const titleHtml = isOpenable ?
             `<a href="${readUrl}">${this.escapeHtml(book.title)}</a>` :

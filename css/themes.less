@@ -48,25 +48,127 @@
    }
 }
 
-body.theme-default {
-   @media (prefers-color-scheme: dark) {
-      .theme-night-common;
+// --- Main app dark mode ---------------------------------------------------
+// Toggled by app.ts (and the login.php inline script) as html.theme-dark;
+// consumes the --app-* tokens below. The reader keeps its own theme classes
+// (.theme-night-common etc.) further down.
+:root {
+   --app-bg: #fff;
+   --app-fg: #333;
+   --app-link: #007d71;
+}
+
+html.theme-dark {
+   --app-bg: #222;
+   --app-fg: #d7cbc1;
+   --app-link: #00bdaa;
+
+   &, .loading, body {
+      background : var(--app-bg);
+      color : var(--app-fg);
+   }
+
+   a, a:hover {
+      color : var(--app-link);
+   }
+
+   .navbar-default {
+      background-color : #2b2b2b;
+      border-bottom-color : #444;
+
+      .navbar-brand, .navbar-nav > li > a {
+         color : var(--app-fg);
+      }
+
+      .navbar-nav > li > a:hover,
+      .navbar-nav > .open > a,
+      .navbar-nav > .active > a {
+         background-color : #3a3a3a;
+         color : #fff;
+      }
+   }
+
+   .dropdown-menu {
+      background-color : #2b2b2b;
+      border-color : #444;
+
+      > li > a {
+         color : var(--app-fg);
+      }
+
+      > li > a:hover, > li > a:focus {
+         background-color : #3a3a3a;
+      }
+   }
+
+   .panel-default {
+      border-color : #444;
+
+      > .panel-heading {
+         background-color : #2b2b2b;
+         border-color : #444;
+         color : var(--app-fg);
+      }
+
+      > .panel-footer {
+         background-color : #2b2b2b;
+         border-top-color : #444;
+      }
+   }
+
+   .modal-content {
+      background : #222;
+      color : #ccc;
+   }
+
+   .modal-header, .modal-footer {
+      border-color : #444;
+   }
+
+   .modal .close {
+      color : #fff;
+   }
+
+   .form-control {
+      background-color : #333;
+      color : #ccc;
+      border-color : #555;
+
+      &:focus {
+         border-color : var(--app-link);
+      }
+   }
+
+   .btn-default {
+      background-color : #333;
+      border-color : #555;
+      color : #ccc;
+
+      &:hover, &:focus {
+         background-color : #3a3a3a;
+         border-color : #666;
+         color : #fff;
+      }
+   }
+
+   .well {
+      background-color : #2b2b2b;
+      border-color : #444;
+   }
+
+   img {
+      filter: invert(1) contrast(0.73);
+      transition : filter linear 0.1s;
+   }
+
+   img:hover {
+      filter : none;
    }
 }
 
-body.theme-gray {
-   &, .loading, html:-webkit-full-screen {
-      background : #eeeeee;
-      color : #424242;
-   }
-
-   .header,
-   .footer {
-      color : #B85C57;
-   }
-
-   .footer .spacer .toc-bar-entry.current-position {
-      background : #B85C57;
+body.theme-default {
+   @media (prefers-color-scheme: dark) {
+      .theme-night-common;
    }
 }
 
