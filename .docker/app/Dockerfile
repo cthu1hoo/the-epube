@@ -1,5 +1,5 @@
 ARG PROXY_REGISTRY
-FROM ${PROXY_REGISTRY}alpine:3.24
+FROM ${PROXY_REGISTRY}alpine:3.25
 EXPOSE 9000/tcp
 
 ENV SCRIPT_ROOT=/opt/epube
@@ -17,7 +17,7 @@ COPY . ${DST_DIR}
 COPY .docker/app/index.php /var/www/html
 
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
-	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
+	sed -i.bak -E 's#https?://[^/]*alpinelinux\.org(/alpine)?#https://nexus.fakecake.org/repository/alpine#' /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
 	adduser -D -h /var/www/html -G app -u $OWNER_UID app && \
 	apk add --no-cache postgresql-client git sqlite php${PHP_SUFFIX} \
