@@ -13,9 +13,6 @@ ENV OWNER_GID=1000
 
 ARG ALPINE_MIRROR
 
-COPY . ${DST_DIR}
-COPY .docker/app/index.php /var/www/html
-
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak -E 's#https?://[^/]*alpinelinux\.org(/alpine)?#https://nexus.fakecake.org/repository/alpine#' /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
@@ -37,11 +34,17 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/^\(user\|group\) = .*/\1 = app/i' \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
-			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
+			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf
+
+COPY . ${DST_DIR}
+COPY .docker/app/index.php /var/www/html
+
+RUN \
 	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
 	chown -R app:app /etc/php${PHP_SUFFIX} /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
-	chmod -R u=rwX,go=rX /var/www/html
+	chmod -R u=rwX,go=rX /var/www/html && \
+	git config --system --add safe.directory '*'
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
