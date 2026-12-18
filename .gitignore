@@ -1,8 +1,6 @@
 /dist
 /worker.js
 /.env
-/docker-compose.override.yml
-/docker-compose.override.yaml
 /.app_is_ready
 /lib/epub.js/.git
 /db/*.db
