@@ -51,7 +51,7 @@ services:
       - .env
     volumes:
       # live source checkout instead of the image copy
-      - .:/var/www/html/books
+      - .:/var/www/html/books:ro
       - ${BOOKS_DIR}:/books:ro
     depends_on:
       - db
