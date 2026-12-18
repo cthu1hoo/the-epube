@@ -12,5 +12,5 @@ phpunit*xml
 /package*json
 /.phpunit*
 /.phpstan*
-/docker-compose*yml
+/compose*.yaml
 /.env*

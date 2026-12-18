@@ -37,9 +37,9 @@ Installation
 Docker
 ------
 
-Development and production deployment via docker-compose:
+`compose.prod.yaml` is the production stack: code is baked into the images.
 
-    docker compose up
+    docker compose -f compose.prod.yaml up -d --build
 
 The default setup includes PostgreSQL, the application, and an Nginx frontend.
 See `.env-dist` for configuration options.
@@ -47,33 +47,22 @@ See `.env-dist` for configuration options.
 Development
 -----------
 
-Run the stack with the dev overlay, which bind-mounts the source tree into the
-`app` and `web-nginx` containers and exposes PostgreSQL on `127.0.0.1:15432`:
+`compose.dev.yaml` is the dev stack: the working tree is bind-mounted into the
+`app` and `web-nginx` containers, so code edits are live on reload without an
+image rebuild. PostgreSQL is exposed on `127.0.0.1:15432`.
 
-    npm run dev            # docker compose -f docker-compose.yml -f docker-compose.dev.yml
-    npm run dev -- up
-    npm run dev -- up -d app
-    npm run dev -- logs -f app
+    npm run dev up -d --build
+    npm run dev up -d app
+    npm run dev logs -f app
 
-The overlay is deliberately plain Compose (no `!override` YAML tag), so it works
-with both Docker Compose and `podman-compose`, which only concatenates the volume
-lists of the two files and keeps the last entry per mount target.
+(`npm run dev` is shorthand for `docker compose -f compose.dev.yaml`.)
 
-Docker Compose v2.24+ users who prefer auto-loading may keep a local
-`docker-compose.override.yml` instead, where the `!override` tag replaces volume
-lists outright:
+Both files are plain Compose with no `!override` YAML tag, so they also work
+with `podman-compose`, which concatenates files and keeps the last entry per
+mount target.
 
-```yaml
-services:
-  app:
-    volumes: !override
-      - .:/var/www/html/books
-      - ${BOOKS_DIR}:/books:ro
-```
-
-Note that `podman-compose` cannot parse that tag and loads
-`docker-compose.override.yml` automatically, so remove or rename the file if you
-use `podman-compose` without explicit `-f` arguments.
+If your working tree is not owned by uid 1000, set `OWNER_UID`/`OWNER_GID` in
+`.env` so the `app` container matches it.
 
 Tests
 -----

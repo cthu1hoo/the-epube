@@ -1,0 +1,80 @@
+# Dev stack: the working tree is bind-mounted into the app containers, so PHP/JS
+# edits are live on reload without an image rebuild. The prebaked production
+# layout (code baked into the image) lives in compose.prod.yaml.
+#
+#   docker compose -f compose.dev.yaml up -d --build
+#   npm run dev up -d --build
+#
+# Plain Compose only — no `!override` tag — so podman-compose works too: it
+# concatenates files and keeps the last entry per mount target.
+
+services:
+  db:
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${EPUBE_DB_USER}
+      - POSTGRES_PASSWORD=${EPUBE_DB_PASS}
+      - POSTGRES_DB=${EPUBE_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EPUBE_DB_USER} -d ${EPUBE_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  dict:
+    build:
+      dockerfile: .docker/dict/Dockerfile
+      context: .
+      args:
+        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
+        DEBIAN_MIRROR: https://nexus.fakecake.org/repository/debian
+    restart: unless-stopped
+    env_file:
+      - .env
+
+  app:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args:
+        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
+        ALPINE_MIRROR: nexus.fakecake.org/repository
+    restart: unless-stopped
+    # pin the runtime uid so it can match the owner of the bind-mounted tree
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes:
+      # live source checkout instead of the image copy
+      - .:/var/www/html/books
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      - db
+
+  web-nginx:
+    build:
+      dockerfile: .docker/web-nginx/Dockerfile
+      context: .
+      args:
+        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
+    restart: unless-stopped
+    security_opt:
+      # bind mounts of the host tree need this under Ubuntu's apparmor profile
+      - apparmor=unconfined
+    env_file:
+      - .env
+    ports:
+      - ${HTTP_PORT}:8080
+    volumes:
+      - .:/var/www/html/books:ro
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      - app
+
+volumes:
+  db:
