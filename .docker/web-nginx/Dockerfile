@@ -4,14 +4,16 @@ FROM ${PROXY_REGISTRY}nginxinc/nginx-unprivileged:1
 ENV DST_DIR=/var/www/html/books
 
 COPY .docker/web-nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY .docker/web-nginx/docker-entrypoint.d/ /docker-entrypoint.d/
 COPY . ${DST_DIR}
 COPY .docker/app/index.php /var/www/html
 
 USER 0
 
-# Ensure r/o
+# Ensure r/o, and make the entrypoint hooks executable
 RUN chown -R root:root /var/www/html && \
-	chmod -R u=rwX,go=rX /var/www/html
+	chmod -R u=rwX,go=rX /var/www/html && \
+	chmod +x /docker-entrypoint.d/*.sh
 
 USER 101
 
@@ -29,7 +31,9 @@ ENV APP_BASE=${APP_BASE:-/books}
 # APP_WEB_ROOT=/var/www/html/books
 # APP_BASE=
 
-# Resolver for nginx (kube-dns.kube-system.svc.cluster.local for k8s)
+# Resolver for nginx (kube-dns.kube-system.svc.cluster.local for k8s).
+# Set to an empty value to derive it from the container's /etc/resolv.conf
+# (the compose embedded DNS in dev); see docker-entrypoint.d.
 ENV RESOLVER=${RESOLVER:-127.0.0.11}
 
 # It's necessary to set the following NGINX_ENVSUBST_OUTPUT_DIR env var to tell
