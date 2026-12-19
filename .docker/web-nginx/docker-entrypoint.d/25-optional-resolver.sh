@@ -10,10 +10,11 @@
 # Runs after 20-envsubst-on-templates.sh has generated /etc/nginx/nginx.conf.
 if [ -z "${RESOLVER:-}" ]; then
 	conf=/etc/nginx/nginx.conf
-	# first nameserver that is actually reachable from inside the container;
-	# loopback/link-local entries (systemd-resolved's 127.0.0.53, fd00::/8) are
-	# not, so skip them and fall through to the next one
-	nameserver=$(awk '$1 == "nameserver" && $2 !~ /^(127\.|::1|169\.254\.|fe80)/ { print $2; exit }' /etc/resolv.conf 2>/dev/null)
+	# first nameserver that is actually reachable from inside the container.
+	# 127.0.0.53 is systemd-resolved's stub listener and is *not* routable from
+	# the container's netns, but docker/podman embedded DNS (127.0.0.11) is, so
+	# only the stub is skipped — not all of 127/8.
+	nameserver=$(awk '$1 == "nameserver" && $2 != "127.0.0.53" && $2 !~ /^(::1|169\.254\.|fe80)/ { print $2; exit }' /etc/resolv.conf 2>/dev/null)
 
 	if [ -n "$nameserver" ]; then
 		sed -i "s|^\([[:space:]]*\)resolver[[:space:]].*|\1resolver $nameserver valid=5s;|" "$conf"
