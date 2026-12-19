@@ -73,6 +73,12 @@ services:
       - apparmor=unconfined
     env_file:
       - .env
+    environment:
+      # blank RESOLVER -> the entrypoint derives the resolver from the
+      # container's /etc/resolv.conf, i.e. the runtime's own DNS under both
+      # docker and rootless podman. k8s prod sets RESOLVER to the cluster DNS
+      # and gets the directive verbatim.
+      - RESOLVER=
     ports:
       - ${HTTP_PORT}:8080
     volumes:
