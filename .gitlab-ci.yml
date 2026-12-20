@@ -56,6 +56,14 @@ phpstan:
 
 build:
   extends: .build
+  # npm scripts were transplanted into the Makefile; run the asset build
+  # directly instead of `npm run build`
+  script:
+    - git config --global safe.directory "*"
+    - sed -i.bak 's#registry.npmjs.org#nexus.fakecake.org/repository/npm#' package-lock.json
+    - npm config set registry https://nexus.fakecake.org/repository/npm
+    - npm install
+    - node build.js
   artifacts:
     when: always
     paths:

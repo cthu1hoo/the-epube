@@ -2,16 +2,6 @@
   "name": "the-epube",
   "version": "1.0.0",
   "license": "GPL-3.0",
-  "scripts": {
-    "build": "node build.js",
-    "watch": "node build.js --watch",
-    "dev": "docker compose -f compose.dev.yaml",
-    "eslint": "npx eslint src",
-    "autoload": "composer dump-autoload --optimize",
-    "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
-    "phpunit": "XDEBUG_MODE=coverage ./vendor/bin/phpunit tests/",
-    "phpunit:integration": "./tests_integration/run.sh"
-  },
   "description": "",
   "devDependencies": {
     "@types/bootstrap": "^3.4.0",

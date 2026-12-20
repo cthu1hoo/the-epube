@@ -29,7 +29,7 @@ Installation
 ------------
 
 1. Clone this repository.
-2. Run `npm install & npm run build`.
+2. Run `npm install && make assets`.
 3. Copy `.env-dist` to `.env` and configure paths and credentials.
 4. Ensure the `db/` directory is writable (for SQLite) or set `EPUBE_DB_TYPE=pgsql` for PostgreSQL.
 5. Point your web server at the repository root.
@@ -51,11 +51,11 @@ Development
 `app` and `web-nginx` containers, so code edits are live on reload without an
 image rebuild. PostgreSQL is exposed on `127.0.0.1:15432`.
 
-    npm run dev up -d --build
-    npm run dev up -d app
-    npm run dev logs -f app
+    make up
+    # or pick targets yourself via the auto-detected compose driver:
+    make logs   # follow app logs
 
-(`npm run dev` is shorthand for `docker compose -f compose.dev.yaml`.)
+(`make help` lists all targets; docker/podman is auto-detected.)
 
 Both files are plain Compose with no `!override` YAML tag, so they also work
 with `podman-compose`, which concatenates files and keeps the last entry per
@@ -67,8 +67,8 @@ If your working tree is not owned by uid 1000, set `OWNER_UID`/`OWNER_GID` in
 Tests
 -----
 
-    npm run phpunit             # unit tests
-    npm run phpunit:integration # integration tests
+    make test              # unit tests
+    make test-integration  # integration tests
 
 The integration runner starts a throwaway PostgreSQL cluster on port 55432 and a
 PHP development server on port 9080, so it needs PostgreSQL server binaries
@@ -78,7 +78,7 @@ back into the same server.
 
 PostgreSQL refuses to run as root, so when the runner is invoked as root it drops
 the server process to an unprivileged system user (`postgres` by default, override
-with `__EPUBE_PG_OS_USER`). This is what makes `npm run phpunit:integration` work
+with `__EPUBE_PG_OS_USER`). This is what makes `make test-integration` work
 inside a devcontainer; CI reaches the same result by switching to an unprivileged
 user before calling the runner.
 
