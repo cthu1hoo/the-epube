@@ -1,4 +1,5 @@
 - respect .editorconfig when formatting code;
-- after making any changes to PHP code, you should invoke phpstan (`npm run phpstan`), unit tests (`npm run phpunit`, `npm run phpunit:integration`);
-- after making changes to TypeScript code, you should run TypeScript compiler (`npx tsc`);
-- frontend should be built with `npm run build`;
+- dev workflow goes through the Makefile (`make help` lists targets; docker/podman is auto-detected, no docker required);
+- after making any changes to PHP code, you should invoke phpstan (`make phpstan`), unit tests (`make test`, `make test-integration`);
+- after making changes to TypeScript code, you should run the TypeScript compiler (`make tsc`);
+- frontend should be built with `make assets`;

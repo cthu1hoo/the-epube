@@ -1,6 +1,8 @@
 /dist
 /worker.js
 /.env
+/config.mk
+/.node-modules.stamp
 /.app_is_ready
 /lib/epub.js/.git
 /db/*.db

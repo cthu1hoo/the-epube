@@ -3,7 +3,7 @@
 # layout (code baked into the image) lives in compose.prod.yaml.
 #
 #   docker compose -f compose.dev.yaml up -d --build
-#   npm run dev up -d --build
+#   make up
 #
 # Plain Compose only — no `!override` tag — so podman-compose works too: it
 # concatenates files and keeps the last entry per mount target.
