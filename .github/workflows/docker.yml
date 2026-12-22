@@ -1,0 +1,85 @@
+name: Docker images
+
+on:
+  push:
+    branches: [master, dev]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: app
+            dockerfile: .docker/app/Dockerfile
+          - name: web-nginx
+            dockerfile: .docker/web-nginx/Dockerfile
+          - name: dict
+            dockerfile: .docker/dict/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      # frontend assets (dist/, worker.js) are gitignored build products;
+      # build them so they are baked into the app image
+      - if: matrix.name == 'app'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # the lockfile may pin internal registry URLs (Nexus); GitHub runners
+      # can't reach them, so point resolved tarballs at public npm
+      - if: matrix.name == 'app'
+        name: Rewrite internal registry URLs to npmjs.org
+        run: sed -i 's#https://nexus\.fakecake\.org/repository/npm/#https://registry.npmjs.org/#g' package-lock.json
+      - if: matrix.name == 'app'
+        run: npm ci
+      - if: matrix.name == 'app'
+        run: node build.js
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
+          tags: |
+            type=ref,event=branch
+            type=sha
+            # latest is reserved for the default branch (master)
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Commit metadata
+        id: commit
+        run: |
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(git log -1 --format=%cI)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PROXY_REGISTRY=docker.io/
+            ALPINE_MIRROR=
+            DEBIAN_MIRROR=
+            CI_COMMIT_BRANCH=${{ github.ref_name }}
+            CI_COMMIT_SHA=${{ github.sha }}
+            CI_COMMIT_SHORT_SHA=${{ steps.commit.outputs.short_sha }}
+            CI_COMMIT_TIMESTAMP=${{ steps.commit.outputs.timestamp }}
+          # add linux/arm64 here (plus docker/setup-qemu-action) if needed
