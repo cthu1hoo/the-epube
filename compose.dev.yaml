@@ -31,8 +31,10 @@ services:
       dockerfile: .docker/dict/Dockerfile
       context: .
       args:
-        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
-        DEBIAN_MIRROR: https://nexus.fakecake.org/repository/debian
+        # empty defaults so the stack builds against Docker Hub / upstream
+        # mirrors when no proxy is configured (see .env-dist)
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
     restart: unless-stopped
     env_file:
       - .env
@@ -42,8 +44,10 @@ services:
       dockerfile: .docker/app/Dockerfile
       context: .
       args:
-        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
-        ALPINE_MIRROR: nexus.fakecake.org/repository
+        # empty defaults so the stack builds against Docker Hub / upstream
+        # mirrors when no proxy is configured (see .env-dist)
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
     restart: unless-stopped
     # pin the runtime uid so it can match the owner of the bind-mounted tree
     user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
@@ -66,7 +70,7 @@ services:
       dockerfile: .docker/web-nginx/Dockerfile
       context: .
       args:
-        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
     restart: unless-stopped
     security_opt:
       # bind mounts of the host tree need this under Ubuntu's apparmor profile

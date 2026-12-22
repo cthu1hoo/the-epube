@@ -1,0 +1,106 @@
+# Prod stack: source code is baked into the images at build time, so no
+# working-tree bind mounts — rebuild (not reload) to pick up code changes.
+# Writable state (SQLite scratch db, sessions) lives in named volumes.
+#
+#   docker compose -f compose.prod.yaml up -d --build
+#   podman-compose -f compose.prod.yaml up -d
+
+services:
+  db:
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${EPUBE_DB_USER}
+      - POSTGRES_PASSWORD=${EPUBE_DB_PASS}
+      - POSTGRES_DB=${EPUBE_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # shell-expanded so it tracks .env, not a hardcoded pair
+      test: ["CMD-SHELL", "pg_isready -U $EPUBE_DB_USER -d $EPUBE_DB_NAME"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  dict:
+    build:
+      dockerfile: .docker/dict/Dockerfile
+      context: .
+      args:
+        # empty defaults so the stack builds against Docker Hub / upstream
+        # mirrors when no proxy mirror is configured (see .env-dist)
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
+    restart: unless-stopped
+    env_file:
+      - .env
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  app:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args:
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: &app_volumes
+      # named volumes for mutable runtime state; the image ships read-only
+      # code, so all of it must survive rebuilds
+      - scratch_db:/var/www/html/books/db
+      - sessions:/var/www/html/books/sessions
+      # the calibre library is content, not app state — bind-mount it
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  web-nginx:
+    build:
+      dockerfile: .docker/web-nginx/Dockerfile
+      context: .
+      args:
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # blank RESOLVER -> the entrypoint derives the resolver from the
+      # container's /etc/resolv.conf, i.e. the runtime's own DNS under both
+      # docker and rootless podman. k8s prod sets RESOLVER to the cluster DNS
+      # and gets the directive verbatim.
+      - RESOLVER=
+    ports:
+      - ${HTTP_PORT}:8080
+    volumes:
+      # nginx only proxies to php-fpm; the calibre library is mounted for
+      # parity with the dev stack (the app container is what reads it)
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+volumes:
+  db:
+  scratch_db:
+  sessions:
