@@ -1,4 +1,5 @@
-ARG PROXY_REGISTRY
+# Registry proxy prefix, e.g. nexus.example.com/docker.io/ (empty = Docker Hub)
+ARG PROXY_REGISTRY=
 FROM ${PROXY_REGISTRY}alpine:3.25
 EXPOSE 9000/tcp
 
@@ -11,10 +12,14 @@ ENV PHP_SUFFIX=84
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
-ARG ALPINE_MIRROR
+# Base URL of the Alpine package mirror, e.g. nexus.example.com/repository/alpine
+# (empty = keep the default alpinelinux.org repositories)
+ARG ALPINE_MIRROR=
 
-RUN [ ! -z ${ALPINE_MIRROR} ] && \
-	sed -i.bak -E 's#https?://[^/]*alpinelinux\.org(/alpine)?#https://nexus.fakecake.org/repository/alpine#' /etc/apk/repositories ; \
+RUN mkdir -p /var/www/html && \
+	if [ ! -z "$ALPINE_MIRROR" ]; then \
+	sed -i -E "s#https?://[^/]*alpinelinux\.org(/alpine)?#$ALPINE_MIRROR#" /etc/apk/repositories; \
+fi && \
 	addgroup -g $OWNER_GID app && \
 	adduser -D -h /var/www/html -G app -u $OWNER_UID app && \
 	apk add --no-cache postgresql-client git sqlite php${PHP_SUFFIX} \
@@ -40,10 +45,11 @@ COPY . ${DST_DIR}
 COPY .docker/app/index.php /var/www/html
 
 RUN \
-	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
+	mkdir -p /var/www/html ${SCRIPT_ROOT} ${DST_DIR}/sessions && \
 	chown -R app:app /etc/php${PHP_SUFFIX} /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	chmod -R u=rwX,go=rX /var/www/html && \
+	chown -R app:app ${DST_DIR}/sessions && \
 	git config --system --add safe.directory '*'
 
 ARG CI_COMMIT_BRANCH

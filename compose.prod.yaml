@@ -1,0 +1,93 @@
+# Prod stack: pre-built images pulled from GHCR — no local build required.
+# Writable state (SQLite scratch db, sessions) lives in named volumes.
+#
+#   docker compose -f compose.prod.yaml up -d
+#   podman-compose -f compose.prod.yaml up -d
+#
+# Image references can be overridden in .env (APP_IMAGE / WEB_IMAGE /
+# DICT_IMAGE) to pin a release tag or point at a mirror; defaults track the
+# `latest` tag built from master by .github/workflows/docker.yml.
+
+services:
+  db:
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${EPUBE_DB_USER}
+      - POSTGRES_PASSWORD=${EPUBE_DB_PASS}
+      - POSTGRES_DB=${EPUBE_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # shell-expanded so it tracks .env, not a hardcoded pair
+      test: ["CMD-SHELL", "pg_isready -U $EPUBE_DB_USER -d $EPUBE_DB_NAME"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  dict:
+    image: ${DICT_IMAGE:-ghcr.io/cthu1hoo/the-epube-dict:latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/cthu1hoo/the-epube-app:latest}
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: &app_volumes
+      # named volumes for mutable runtime state; the image ships read-only
+      # code, so all of it must survive rebuilds
+      - scratch_db:/var/www/html/books/db
+      - sessions:/var/www/html/books/sessions
+      # the calibre library is content, not app state — bind-mount it
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  web-nginx:
+    image: ${WEB_IMAGE:-ghcr.io/cthu1hoo/the-epube-web-nginx:latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # blank RESOLVER -> the entrypoint derives the resolver from the
+      # container's /etc/resolv.conf, i.e. the runtime's own DNS under both
+      # docker and rootless podman. k8s prod sets RESOLVER to the cluster DNS
+      # and gets the directive verbatim.
+      - RESOLVER=
+    ports:
+      - ${HTTP_PORT}:8080
+    volumes:
+      # nginx only proxies to php-fpm; the calibre library is mounted for
+      # parity with the dev stack (the app container is what reads it)
+      - ${BOOKS_DIR}:/books:ro
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+volumes:
+  db:
+  scratch_db:
+  sessions:

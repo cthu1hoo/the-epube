@@ -37,12 +37,17 @@ Installation
 Docker
 ------
 
-`compose.prod.yaml` is the production stack: code is baked into the images.
+`compose.prod.yaml` is the production stack: it pulls pre-built images from
+GHCR (built by the GitHub Actions workflow in `.github/workflows/docker.yml`),
+so no local build or npm install is required — just a `.env`.
 
-    docker compose -f compose.prod.yaml up -d --build
+    cp .env-dist .env   # edit to your liking
+    docker compose -f compose.prod.yaml up -d
 
-The default setup includes PostgreSQL, the application, and an Nginx frontend.
-See `.env-dist` for configuration options.
+Pull again (`docker compose pull && docker compose up -d`) to pick up new
+releases, or pin a tag via `APP_IMAGE`/`WEB_IMAGE`/`DICT_IMAGE` in `.env`.
+The default setup includes PostgreSQL, the application, a dictionary server,
+and an Nginx frontend. See `.env-dist` for configuration options.
 
 Development
 -----------
