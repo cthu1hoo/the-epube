@@ -183,9 +183,8 @@ update-ru-prod:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
   stage: publish
 
-# Mirror branches to GitHub so the GHCR workflow in .github/workflows can
-# run there. No-op until GITHUB_PUSH_TOKEN is set and the GitHub repo exists.
 deploy-github:
+  image: ${INFRA_IMAGE}
   stage: publish
   script:
     - git config --global safe.directory "*"
