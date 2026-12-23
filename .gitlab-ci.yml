@@ -182,3 +182,17 @@ update-ru-prod:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
   stage: publish
+
+# Mirror branches to GitHub so the GHCR workflow in .github/workflows can
+# run there. No-op until GITHUB_PUSH_TOKEN is set and the GitHub repo exists.
+deploy-github:
+  stage: publish
+  script:
+    - git config --global safe.directory "*"
+    - git config --global http.proxy "${INFRA_HTTPS_PROXY}"
+    - git config --global https.proxy "${INFRA_HTTPS_PROXY}"
+    - git remote add github "https://${GITHUB_USER}:${GITHUB_PUSH_TOKEN}@github.com/cthu1hoo/the-epube.git"
+    - git push github "HEAD:refs/heads/${CI_COMMIT_BRANCH}"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITHUB_PUSH_TOKEN != null
+    - if: $CI_COMMIT_BRANCH == "dev" && $GITHUB_PUSH_TOKEN != null
